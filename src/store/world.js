@@ -5,6 +5,7 @@ import { CONFIG } from '../shared/config.js';
 import { createSlot, createTag, createProduceBin, textSignTexture, paint } from './productMesh.js';
 import { createAvatar, SKINS, SHIRTS, HAIRS } from './avatar.js';
 import { createCartModel } from './cart3d.js';
+import { buildKassa, buildBakery, buildSlidingDoors } from './details.js';
 
 export const BOUNDS = { minX: -21.2, maxX: 21.2, minZ: -16.3, maxZ: 16.8 };
 const W = 44, D = 34;
@@ -58,6 +59,9 @@ export function buildWorld(products, { brand = CONFIG.brandColor } = {}) {
   const kassas = [];
   const animated = []; // {update(dt,t)}
   const walls = [];
+  const fridgeDoors = [];
+  let lidAnim = null;
+  let lastCam = new THREE.Vector3(-14, 1.6, 14);
   const byCat = {};
   for (const p of products) if (p.active !== false) (byCat[p.category] ||= []).push(p);
   const ctx = { root, batch, colliders, hitboxes, byCat };
@@ -101,7 +105,7 @@ export function buildWorld(products, { brand = CONFIG.brandColor } = {}) {
   const unitGroup = (M) => { const g = new THREE.Group(); M.decompose(g.position, g.quaternion, g.scale); root.add(g); return g; };
   const sign = (g, cat, x, y, w, h, rotY = 0, double = false) => {
     const c = CAT[cat];
-    const s = planeSign(textSignTexture(`${c.emoji} ${c.name}`, c.color, '#ffffff', 640, Math.round(640 * h / w)), w, h, double);
+    const s = planeSign(textSignTexture(c.name, c.color, '#ffffff', 640, Math.round(640 * h / w)), w, h, double);
     s.position.set(x, y, 0.05); s.rotation.y = rotY; g.add(s); return s;
   };
   const addHit = (g, prod, w, h, d, x, y, z) => {
@@ -122,9 +126,16 @@ export function buildWorld(products, { brand = CONFIG.brandColor } = {}) {
       batch.box(M, len, 0.07, 0.03, 0, y + 0.03, depth - 0.01, accent);
     }
     if (glass) {
-      const gl = new THREE.Mesh(new THREE.BoxGeometry(len, H - 0.2, 0.03), glassMat); gl.position.set(0, H / 2 + 0.05, depth + 0.06); g.add(gl);
-      for (let x = -len / 2; x <= len / 2 + 0.01; x += 1.5) batch.box(M, 0.05, H, 0.05, x, H / 2, depth + 0.07, '#c5d3de');
-      batch.box(M, len, 0.06, 0.06, 0, 0.02 + H - 0.05, depth + 0.07, '#c5d3de');
+      const n = Math.max(1, Math.round(len / 1.5)); const dw = len / n;
+      batch.box(M, len, 0.06, 0.06, 0, H - 0.02, depth + 0.07, '#c5d3de'); batch.box(M, len, 0.06, 0.06, 0, 0.14, depth + 0.07, '#c5d3de');
+      for (let i = 0; i < n; i++) {
+        const pivot = new THREE.Group(); pivot.position.set(-len / 2 + i * dw, 0, depth + 0.07); g.add(pivot);
+        const gl = new THREE.Mesh(new THREE.BoxGeometry(dw - 0.03, H - 0.3, 0.025), glassMat); gl.position.set(dw / 2, H / 2 + 0.02, 0); pivot.add(gl);
+        const fm = new THREE.MeshStandardMaterial({ color: '#c5d3de', metalness: 0.5, roughness: 0.4 });
+        for (const [bw, bh, bx, by] of [[0.04, H - 0.28, 0.02, H / 2 + 0.02], [0.04, H - 0.28, dw - 0.02, H / 2 + 0.02], [dw, 0.04, dw / 2, H - 0.14], [dw, 0.04, dw / 2, 0.16]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, 0.04), fm); b.position.set(bx, by, 0); pivot.add(b); }
+        const hd = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.8, 0.05), new THREE.MeshStandardMaterial({ color: '#8a95a1', metalness: 0.7, roughness: 0.3 })); hd.position.set(dw - 0.1, H / 2, 0.05); pivot.add(hd);
+        fridgeDoors.push({ pivot, dw, open: 0, center: new THREE.Vector3(dw / 2, H / 2, 0.4), normal: new THREE.Vector3(0, 0, 1), wc: new THREE.Vector3(), wn: new THREE.Vector3() });
+      }
     }
     if (list.length) {
       const cols = Math.max(1, Math.floor(len / 1.0)); const sw = len / cols;
@@ -236,7 +247,7 @@ export function buildWorld(products, { brand = CONFIG.brandColor } = {}) {
     batch.box(M, len, 0.82, 1.2, 0, 0.41, 0.6, '#f3f6f8');
     batch.box(M, len + 0.05, 0.08, 1.26, 0, 0.86, 0.6, CAT.frozen.color);
     batch.box(M, len - 0.12, 0.02, 1.06, 0, 0.84, 0.6, '#cfe9f5');
-    const lid = new THREE.Mesh(new THREE.BoxGeometry(len - 0.06, 0.03, 1.16), glassMat); lid.position.set(0, 1.1, 0.6); g.add(lid);
+    const lidPivot = new THREE.Group(); lidPivot.position.set(0, 1.1, 0.02); g.add(lidPivot); const lid = new THREE.Mesh(new THREE.BoxGeometry(len - 0.06, 0.03, 1.16), glassMat); lid.position.set(0, 0, 0.58); lidPivot.add(lid); lidAnim = { pivot: lidPivot, open: 0, center: new THREE.Vector3(), len };
     if (list.length) {
       const cols = Math.floor(len / 1.15); const sw = len / cols;
       for (let i = 0; i < cols; i++) {
@@ -276,6 +287,7 @@ export function buildWorld(products, { brand = CONFIG.brandColor } = {}) {
     const cashier = createAvatar({ skin: SKINS[i % 3], shirt: '#e11d48', hair: HAIRS[i % 4], style: i === 1 ? 'long' : 'short', pants: '#222' });
     cashier.group.position.set(x + 0.9, 0, z - 0.95); root.add(cashier.group);
     animated.push({ update: (dt) => cashier.update(dt, 0) });
+    buildKassa({ root, g, animated, products, cashier, index: i, brand, onScan: (k) => world.onScan?.(k) });
     kassas.push({ index: i + 1, x, z, zoneX: x, zoneZ: z + 2.0, w: 3.2, d: 2.4, cashier });
     cashierPos.push([x, z]);
   }
@@ -287,7 +299,7 @@ export function buildWorld(products, { brand = CONFIG.brandColor } = {}) {
     batch.box(M, 5.05, 0.5, 0.3, 0, 3.45, 0, brand);
     const s = planeSign(textSignTexture('KIRISH', '#ffffff', brand, 512, 128, 'Xush kelibsiz!'), 4.2, 1.05); s.position.set(0, 3.45, 0.2); g.add(s);
     const mat = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 2.2), new THREE.MeshStandardMaterial({ color: '#3b4252', roughness: 1 })); mat.rotation.x = -Math.PI / 2; mat.position.set(0, 0.02, -1.2); g.add(mat);
-    const glassDoor = new THREE.Mesh(new THREE.BoxGeometry(4.6, 3.1, 0.04), glassMat); glassDoor.position.set(0, 1.55, 0.05); g.add(glassDoor);
+    buildSlidingDoors({ g, animated, getPlayer: () => lastCam, doorX: -14, doorZ: D / 2 - 0.1, glassMat });
   }
   // savat to'plami
   {
@@ -329,6 +341,8 @@ export function buildWorld(products, { brand = CONFIG.brandColor } = {}) {
     for (let i = -9; i <= 9; i++) { const h = 9 + ((i * 37) % 11 + 11) % 11 * 1.4; top.box(ID, 17, h, 10, i * 21, h / 2, 52, cols[(i + 9) % cols.length]); }
     const tm = top.mesh(); tm.castShadow = false; tm.receiveShadow = false; root.add(tm);
   }
+
+  buildBakery({ root, batch, colliders, animated, fxM, unitGroup, x: -7.2, z: -16.9, brand });
 
   const solid = batch.mesh(); root.add(solid);
 
@@ -387,12 +401,19 @@ export function buildWorld(products, { brand = CONFIG.brandColor } = {}) {
   /* ---------------- statik obyektlar uchun matritsani qotirish ---------------- */
   root.updateMatrixWorld(true);
 
-  let time = 0;
+  let time = 0; const tmpV = new THREE.Vector3();
+  for (const d of fridgeDoors) { d.pivot.localToWorld(d.wc.copy(d.center)); d.wn.copy(d.normal).transformDirection(d.pivot.matrixWorld); }
+  if (lidAnim) lidAnim.pivot.getWorldPosition(lidAnim.center).add(new THREE.Vector3(0, 0, 0.6));
   const world = {
     group: root, solid, colliders, hitboxes, kassas, bounds: BOUNDS, size: { W, D }, npcs,
     update(dt, camPos) {
-      time += dt;
+      time += dt; lastCam.copy(camPos);
       for (const a of animated) a.update(dt, time);
+      for (const d of fridgeDoors) {
+        const v = tmpV.subVectors(camPos, d.wc); const front = v.dot(d.wn); const side = Math.hypot(v.x - d.wn.x * front, v.z - d.wn.z * front);
+        const tgt = front > 0.2 && front < 2.4 && side < 1.5 ? 1 : 0; d.open += (tgt - d.open) * Math.min(1, dt * (tgt ? 6 : 3)); d.pivot.rotation.y = -d.open * 1.5;
+      }
+      if (lidAnim) { const v = tmpV.subVectors(camPos, lidAnim.center); const tgt = Math.abs(v.x) < lidAnim.len / 2 && v.z > -0.5 && v.z < 3.2 && Math.abs(v.y) < 3 ? 1 : 0; lidAnim.open += (tgt - lidAnim.open) * Math.min(1, dt * 4); lidAnim.pivot.rotation.x = -lidAnim.open * 1.2; }
       for (const w of walls) {
         const out = camPos.clone().sub(w.point).dot(w.normal) < -0.3;
         const target = out ? 0.07 : 1; w.alpha += (target - w.alpha) * Math.min(1, dt * 6);

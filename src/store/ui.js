@@ -1,3 +1,4 @@
+import { ic } from '../shared/icons.js';
 import { CATEGORIES, CAT } from '../shared/categories.js';
 import { CONFIG, DEMO } from '../shared/config.js';
 import { money, esc, uid, orderCode, STATUS, PAYMENTS, fmtDate } from '../shared/format.js';
@@ -17,20 +18,20 @@ export function createUI({ cart, hooks }) {
   root.innerHTML = `
   <div id="hud" class="hidden">
     <header class="topbar">
-      <div class="brand"><span class="logo">🛒</span><b>${esc(CONFIG.storeName)}</b><span class="mode ${DEMO ? 'demo' : 'live'}">${DEMO ? 'DEMO' : 'ONLINE'}</span></div>
+      <div class="brand"><span class="logo">${ic('store',19)}</span><b>${esc(CONFIG.storeName)}</b><span class="mode ${DEMO ? 'demo' : 'live'}">${DEMO ? 'DEMO' : 'ONLINE'}</span></div>
       <div class="search"><input id="search" placeholder="Mahsulot qidirish… (masalan: sut, non, olma)" autocomplete="off" /><div id="searchRes" class="search-res hidden"></div></div>
-      <button id="btnOrders" class="chip">📦 <span>Buyurtmalarim</span></button>
-      <button id="btnSound" class="icon" title="Ovoz">🔊</button>
-      <button id="btnCart" class="cart-btn">🛒 <span id="cartCount" class="badge">0</span><span id="cartTotal" class="cart-total">0 so'm</span></button>
+      <button id="btnOrders" class="chip">${ic('box',17)}<span>Buyurtmalarim</span></button>
+      <button id="btnSound" class="icon" title="Ovoz">${ic('volume',19)}</button>
+      <button id="btnCart" class="cart-btn">${ic('cart',19)}<span id="cartCount" class="badge">0</span><span id="cartTotal" class="cart-total">0 so'm</span></button>
     </header>
     <nav id="cats" class="cats"></nav>
     <div class="minimap"><canvas id="minimap" width="220" height="170"></canvas><div class="mm-title">Do'kon xaritasi</div></div>
     <div id="hint" class="hint"></div>
     <div id="tooltip" class="tooltip hidden"></div>
-    <div class="fab"><button id="btnKassa" class="btn primary">💳 Kassaga borish</button></div>
+    <div class="fab"><button id="btnKassa" class="btn primary">${ic('card',18)}Kassaga borish</button></div>
     <div class="cross" id="cross"><i></i></div>
     <div id="target" class="target hidden"></div>
-    <div id="lockhint" class="lockhint hidden"><b>🖱 Davom etish uchun bosing</b><span>WASD — yurish · sichqoncha — qarash · chap tugma / E — savatga olish · F yoki o'ng tugma — batafsil · C — savat · Esc — kursorni chiqarish</span></div>
+    <div id="lockhint" class="lockhint hidden"><b>${ic('mouse',18)}Davom etish uchun bosing</b><span>WASD — yurish · sichqoncha — qarash · chap tugma / E — savatga olish · F yoki o'ng tugma — batafsil · C — savat · Esc — kursorni chiqarish</span></div>
     <div id="joy" class="joy"><div class="knob"></div></div>
   </div>
   <aside id="cartPanel" class="cart-panel"></aside>
@@ -65,7 +66,7 @@ export function createUI({ cart, hooks }) {
   const saveProfile = (p) => localStorage.setItem(LS_PROFILE, JSON.stringify({ ...loadJSON(LS_PROFILE, {}), ...p }));
 
   /* ------------------------------------------------------------ kategoriyalar */
-  $('#cats').innerHTML = CATEGORIES.map((c) => `<button class="cat" data-cat="${c.id}" style="--c:${c.color}"><span>${c.emoji}</span><b>${esc(c.name)}</b></button>`).join('');
+  $('#cats').innerHTML = CATEGORIES.map((c) => `<button class="cat" data-cat="${c.id}" style="--c:${c.color}"><b>${esc(c.name)}</b></button>`).join('');
   $('#cats').addEventListener('click', (e) => { const b = e.target.closest('.cat'); if (b) { sfx.click(); hooks.focusCategory(b.dataset.cat); } });
 
   /* ------------------------------------------------------------ qidiruv */
@@ -74,7 +75,7 @@ export function createUI({ cart, hooks }) {
   function doSearch() {
     const q = norm(searchEl.value.trim()); if (!q) { resEl.classList.add('hidden'); return; }
     const list = hooks.getProducts().filter((p) => p.active !== false && (norm(p.name).includes(q) || norm(CAT[p.category]?.name || '').includes(q))).slice(0, 8);
-    resEl.innerHTML = list.length ? list.map((p) => `<button class="sr" data-id="${esc(p.id)}"><span class="e">${esc(p.emoji)}</span><span class="n">${esc(p.name)}<small>${esc(CAT[p.category]?.name || '')}</small></span><b>${money(p.price)}</b></button>`).join('') : '<div class="sr-empty">Hech narsa topilmadi</div>';
+    resEl.innerHTML = list.length ? list.map((p) => `<button class="sr" data-id="${esc(p.id)}"><span class="e sq" style="background:${esc(p.color)}"></span><span class="n">${esc(p.name)}<small>${esc(CAT[p.category]?.name || '')}</small></span><b>${money(p.price)}</b></button>`).join('') : '<div class="sr-empty">Hech narsa topilmadi</div>';
     resEl.classList.remove('hidden');
   }
   searchEl.addEventListener('input', doSearch); searchEl.addEventListener('focus', doSearch);
@@ -88,7 +89,7 @@ export function createUI({ cart, hooks }) {
   /* ------------------------------------------------------------ tooltip va hint */
   const tip = $('#tooltip');
   function showTooltip(p, x, y) {
-    tip.innerHTML = `<span class="e">${esc(p.emoji)}</span><div><b>${esc(p.name)}</b><small>${esc(CAT[p.category]?.name || '')}</small></div><strong>${p.stock > 0 ? money(p.price) : 'Tugagan'}</strong>`;
+    tip.innerHTML = `<span class="e sq" style="background:${esc(p.color)}"></span><div><b>${esc(p.name)}</b><small>${esc(CAT[p.category]?.name || '')}</small></div><strong>${p.stock > 0 ? money(p.price) : 'Tugagan'}</strong>`;
     tip.classList.remove('hidden'); const w = tip.offsetWidth;
     tip.style.left = Math.min(window.innerWidth - w - 8, x + 16) + 'px'; tip.style.top = Math.max(70, y - 10) + 'px';
   }
@@ -100,11 +101,11 @@ export function createUI({ cart, hooks }) {
     let qty = 1; const inCart = () => cart.items.get(p.id)?.qty || 0; const max = () => Math.max(0, cart.max(p) - inCart());
     const cat = CAT[p.category];
     const s = openModal(`
-      <button class="x" data-close>✕</button>
+      <button class="x" data-close aria-label="Yopish">${ic('x',18)}</button>
       <div class="pcard">
         <div class="plabel"><canvas width="256" height="352"></canvas></div>
         <div class="pinfo">
-          <span class="pill" style="--c:${cat?.color}">${cat?.emoji} ${esc(cat?.name || '')}</span>
+          <span class="pill" style="--c:${cat?.color}">${esc(cat?.name || '')}</span>
           <h2>${esc(p.name)}</h2>
           <div class="price">${money(p.price)} <small>/ ${esc(p.unit || 'dona')}</small>${p.old_price ? `<s>${money(p.old_price)}</s><em>-${Math.round((1 - p.price / p.old_price) * 100)}%</em>` : ''}</div>
           <div class="stock ${p.stock > 0 ? (p.stock < 10 ? 'low' : 'ok') : 'out'}">${p.stock > 0 ? (p.stock < 10 ? `Oz qoldi: ${p.stock} ${esc(p.unit || 'dona')}` : 'Omborda bor') : 'Hozircha tugagan'}</div>
@@ -134,23 +135,23 @@ export function createUI({ cart, hooks }) {
   function renderCart() {
     const list = cart.list(); const sub = cart.subtotal(); const fee = cart.deliveryFee(); const left = Math.max(0, CONFIG.freeDeliveryFrom - sub);
     panel.innerHTML = `
-      <div class="cp-head"><h3>🛒 Savat <small>${cart.count()} ta</small></h3><button class="x" data-act="close">✕</button></div>
+      <div class="cp-head"><h3>Savat <small>${cart.count()} ta</small></h3><button class="x" data-act="close" aria-label="Yopish">${ic('x',18)}</button></div>
       ${list.length ? `<div class="cp-list">${list.map(({ product: p, qty }) => `
         <div class="row" data-id="${esc(p.id)}">
-          <div class="thumb" style="background:${esc(p.color)}">${esc(p.emoji)}</div>
+          <div class="thumb" style="background:${esc(p.color)}"></div>
           <div class="meta"><b>${esc(p.name)}</b><small>${money(p.price)} / ${esc(p.unit || 'dona')}</small>
             <div class="stepper sm"><button data-act="dec">−</button><span>${qty}</span><button data-act="inc">+</button></div></div>
-          <div class="sum">${money(p.price * qty)}<button class="rm" data-act="rm" title="O'chirish">🗑</button></div>
+          <div class="sum">${money(p.price * qty)}<button class="rm" data-act="rm" title="O'chirish">${ic('trash',17)}</button></div>
         </div>`).join('')}</div>
       <div class="cp-foot">
-        <div class="free ${left ? '' : 'done'}">${left ? `Bepul yetkazish uchun yana <b>${money(left)}</b>` : '🎉 Yetkazib berish bepul!'}<i style="width:${Math.min(100, (sub / CONFIG.freeDeliveryFrom) * 100)}%"></i></div>
+        <div class="free ${left ? '' : 'done'}">${left ? `Bepul yetkazish uchun yana <b>${money(left)}</b>` : 'Yetkazib berish bepul'}<i style="width:${Math.min(100, (sub / CONFIG.freeDeliveryFrom) * 100)}%"></i></div>
         <div class="line"><span>Mahsulotlar</span><b>${money(sub)}</b></div>
         <div class="line"><span>Yetkazib berish</span><b>${fee ? money(fee) : 'Bepul'}</b></div>
         <div class="line total"><span>Jami</span><b>${money(sub + fee)}</b></div>
         <button class="btn primary big" data-act="checkout">To'lovga o'tish</button>
-        <button class="btn ghost" data-act="kassa">🚶 Kassaga yurib borish</button>
+        <button class="btn ghost" data-act="kassa">${ic('nav',17)}Kassaga yurib borish</button>
         <button class="link" data-act="clear">Savatni tozalash</button>
-      </div>` : `<div class="cp-empty"><div>🧺</div><p>Savat hozircha bo'sh.<br>Javonlardagi mahsulotni bosing.</p></div>`}`;
+      </div>` : `<div class="cp-empty"><div>${ic('cart',40)}</div><p>Savat hozircha bo'sh.<br>Javonlardagi mahsulotni bosing.</p></div>`}`;
   }
   panel.addEventListener('click', (e) => {
     const a = e.target.closest('[data-act]'); if (!a) return; const id = a.closest('.row')?.dataset.id; const act = a.dataset.act;
@@ -175,20 +176,20 @@ export function createUI({ cart, hooks }) {
     const fmtPhone = (d) => [d.slice(0, 2), d.slice(2, 5), d.slice(5, 7), d.slice(7, 9)].filter(Boolean).join(' ');
     const summary = () => {
       const sub = cart.subtotal(); const fee = cart.deliveryFee(state.type);
-      return `<div class="sum-box"><h4>Buyurtma</h4><div class="mini">${cart.list().map(({ product: p, qty }) => `<div><span>${esc(p.emoji)} ${esc(p.name)} × ${qty}</span><b>${money(p.price * qty)}</b></div>`).join('')}</div>
+      return `<div class="sum-box"><h4>Buyurtma</h4><div class="mini">${cart.list().map(({ product: p, qty }) => `<div><span>${esc(p.name)} × ${qty}</span><b>${money(p.price * qty)}</b></div>`).join('')}</div>
         <div class="line"><span>Mahsulotlar</span><b>${money(sub)}</b></div><div class="line"><span>Yetkazib berish</span><b>${fee ? money(fee) : 'Bepul'}</b></div>
         <div class="line total"><span>Jami</span><b>${money(sub + fee)}</b></div></div>`;
     };
     const steps = () => `<div class="steps"><span class="${step >= 1 ? 'on' : ''}">1 · Ma'lumot</span><span class="${step >= 2 ? 'on' : ''}">2 · To'lov</span><span class="${step >= 3 ? 'on' : ''}">3 · Chek</span></div>`;
 
-    const shell = () => openModal(`<button class="x" data-close>✕</button><h2 class="mh">🧾 Buyurtmani rasmiylashtirish</h2>${steps()}<div class="co"><div class="co-main"></div><div class="co-side">${summary()}</div></div>`, { wide: true });
+    const shell = () => openModal(`<button class="x" data-close aria-label="Yopish">${ic('x',18)}</button><h2 class="mh">Buyurtmani rasmiylashtirish</h2>${steps()}<div class="co"><div class="co-main"></div><div class="co-side">${summary()}</div></div>`, { wide: true });
     shell();
     const main = () => $('.co-main', sheet);
 
     function viewInfo() {
       step = 1; $('.steps', sheet).outerHTML = steps();
       main().innerHTML = `
-        <div class="seg" id="typeSeg"><button data-t="delivery" class="${state.type === 'delivery' ? 'on' : ''}">🚚 Yetkazib berish</button><button data-t="pickup" class="${state.type === 'pickup' ? 'on' : ''}">🏬 Olib ketish</button></div>
+        <div class="seg" id="typeSeg"><button data-t="delivery" class="${state.type === 'delivery' ? 'on' : ''}">${ic('truck',17)}Yetkazib berish</button><button data-t="pickup" class="${state.type === 'pickup' ? 'on' : ''}">${ic('store',17)}Olib ketish</button></div>
         <label>Ismingiz<input id="f-name" value="${esc(state.name)}" placeholder="Ism familiya" autocomplete="name" /></label>
         <label>Telefon<div class="phone"><span>+998</span><input id="f-phone" inputmode="numeric" value="${fmtPhone(digits)}" placeholder="90 123 45 67" autocomplete="tel-national" /></div></label>
         <label id="addrWrap" class="${state.type === 'pickup' ? 'hidden' : ''}">Manzil<textarea id="f-addr" rows="2" placeholder="Shahar, ko'cha, uy, mo'ljal">${esc(state.address)}</textarea></label>
@@ -213,8 +214,8 @@ export function createUI({ cart, hooks }) {
       step = 2; $('.steps', sheet).outerHTML = steps();
       const total = cart.subtotal() + cart.deliveryFee(state.type);
       main().innerHTML = `
-        <div class="demo-banner">🧪 <b>Test rejim:</b> bu soxta to'lov — haqiqiy pul yechilmaydi.</div>
-        <div class="methods" id="methods">${[['card', '💳', 'Bank kartasi', 'Uzcard / Humo / Visa'], ['click', '🟦', 'Click', 'Ilova orqali'], ['payme', '🟩', 'Payme', 'Ilova orqali'], ['cash', '💵', 'Naqd pul', state.type === 'pickup' ? "Do'konda to'lanadi" : 'Kuryerga topshirganda']].map(([id, ic, n, d]) => `<button data-m="${id}" class="${method === id ? 'on' : ''}"><span>${ic}</span><b>${n}</b><small>${d}</small></button>`).join('')}</div>
+        <div class="demo-banner">${ic('info',17)}<span><b>Test rejim:</b> bu soxta to'lov — haqiqiy pul yechilmaydi.</span></div>
+        <div class="methods" id="methods">${[['card', ic('card', 22), 'Bank kartasi', 'Uzcard / Humo / Visa'], ['click', '<i class="pm click">C</i>', 'Click', 'Ilova orqali'], ['payme', '<i class="pm payme">P</i>', 'Payme', 'Ilova orqali'], ['cash', ic('bag', 22), 'Naqd pul', state.type === 'pickup' ? "Do'konda to'lanadi" : 'Kuryerga topshirganda']].map(([id, icon, n, d]) => `<button data-m="${id}" class="${method === id ? 'on' : ''}"><span>${icon}</span><b>${n}</b><small>${d}</small></button>`).join('')}</div>
         <div id="cardForm" class="${method === 'card' ? '' : 'hidden'}">
           <label>Karta raqami<input id="c-num" inputmode="numeric" placeholder="8600 0000 0000 0000" maxlength="19" value="8600 1234 5678 9012" /></label>
           <div class="two"><label>Amal qilish muddati<input id="c-exp" inputmode="numeric" placeholder="MM/YY" maxlength="5" value="12/29" /></label><label>CVC<input id="c-cvc" inputmode="numeric" placeholder="123" maxlength="3" value="123" /></label></div>
@@ -242,7 +243,7 @@ export function createUI({ cart, hooks }) {
       setTimeout(() => { modalLocked = false; next(); }, ms);
     }
     function viewOtp() {
-      main().innerHTML = `<div class="otp"><h3>📱 SMS kodni kiriting</h3><p>+998 ${fmtPhone(digits)} raqamiga tasdiqlash kodi yuborildi.<br><small>Demo: istalgan 6 ta raqam (masalan <b>123456</b>)</small></p>
+      main().innerHTML = `<div class="otp"><h3>SMS kodni kiriting</h3><p>+998 ${fmtPhone(digits)} raqamiga tasdiqlash kodi yuborildi.<br><small>Demo: istalgan 6 ta raqam (masalan <b>123456</b>)</small></p>
         <input id="otp" inputmode="numeric" maxlength="6" placeholder="••••••" value="123456" /><div class="err" id="err"></div>
         <div class="row-btns"><button class="btn ghost" id="back">← Orqaga</button><button class="btn primary big" id="confirm">Tasdiqlash</button></div></div>`;
       $('#back').addEventListener('click', viewPay);
@@ -272,14 +273,14 @@ export function createUI({ cart, hooks }) {
     function viewReceipt(o) {
       step = 3; $('.steps', sheet).outerHTML = steps(); $('.co-side', sheet).innerHTML = '';
       $('.co', sheet).classList.add('single');
-      main().innerHTML = `<div class="receipt"><div class="ok">✓</div><h3>Buyurtma qabul qilindi!</h3><p class="code">${esc(o.code)}</p>
+      main().innerHTML = `<div class="receipt"><div class="ok">${ic('check',30)}</div><h3>Buyurtma qabul qilindi!</h3><p class="code">${esc(o.code)}</p>
         <div class="rc"><div class="rc-h">${esc(CONFIG.storeName)} · ${fmtDate(o.created_at)}</div>
-        ${o.items.map((i) => `<div class="l"><span>${esc(i.emoji)} ${esc(i.name)} × ${i.qty}</span><b>${money(i.price * i.qty)}</b></div>`).join('')}
+        ${o.items.map((i) => `<div class="l"><span>${esc(i.name)} × ${i.qty}</span><b>${money(i.price * i.qty)}</b></div>`).join('')}
         <div class="l sep"><span>Yetkazib berish</span><b>${o.delivery_fee ? money(o.delivery_fee) : 'Bepul'}</b></div>
         <div class="l tot"><span>Jami</span><b>${money(o.total)}</b></div>
-        <div class="l"><span>To'lov</span><b>${PAYMENTS[o.payment_method]} · ${o.payment_status === 'paid' ? "to'langan ✓" : "to'lanmagan"}</b></div>
+        <div class="l"><span>To'lov</span><b>${PAYMENTS[o.payment_method]} · ${o.payment_status === 'paid' ? "to'langan" : "to'lanmagan"}</b></div>
         <div class="l"><span>${o.delivery_type === 'pickup' ? 'Olib ketish' : 'Manzil'}</span><b>${o.delivery_type === 'pickup' ? "Do'konda" : esc(o.address)}</b></div></div>
-        <div class="row-btns"><button class="btn ghost" id="print">🖨 Chop etish</button><button class="btn primary" id="track">📍 Buyurtmani kuzatish</button></div></div>`;
+        <div class="row-btns"><button class="btn ghost" id="print">${ic('printer',17)}Chop etish</button><button class="btn primary" id="track">${ic('pin',17)}Buyurtmani kuzatish</button></div></div>`;
       $('#print').addEventListener('click', () => window.print());
       $('#track').addEventListener('click', () => openTracking(o.code));
     }
@@ -291,7 +292,7 @@ export function createUI({ cart, hooks }) {
   /* ------------------------------------------------------------ kuzatuv va buyurtmalarim */
   function openTracking(code) {
     let timer; let stop = false;
-    const s = openModal(`<button class="x" data-close>✕</button><h2 class="mh">📍 Buyurtma ${esc(code)}</h2><div id="trk"><div class="proc"><div class="spin"></div></div></div>`, { onClose: () => { stop = true; clearInterval(timer); } });
+    const s = openModal(`<button class="x" data-close aria-label="Yopish">${ic('x',18)}</button><h2 class="mh">Buyurtma ${esc(code)}</h2><div id="trk"><div class="proc"><div class="spin"></div></div></div>`, { onClose: () => { stop = true; clearInterval(timer); } });
     s.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) closeModal(); });
     const render = async () => {
       let r = null; try { r = await db.trackOrder(code); } catch (e) { console.warn(e); }
@@ -300,31 +301,31 @@ export function createUI({ cart, hooks }) {
       const pickup = r.delivery_type === 'pickup';
       const flow = [['new', 'Qabul qilindi'], ['preparing', "Yig'ilmoqda"], ['delivering', pickup ? 'Olib ketishga tayyor' : "Yo'lda"], ['done', 'Yakunlandi']];
       const idx = flow.findIndex((f) => f[0] === r.status);
-      el.innerHTML = r.status === 'cancelled' ? `<div class="cancelled">❌ Buyurtma bekor qilindi</div>` : `<div class="timeline">${flow.map((f, i) => `<div class="tl ${i < idx ? 'past' : ''} ${i === idx ? 'now' : ''}"><i>${i < idx ? '✓' : i + 1}</i><span>${f[1]}</span></div>`).join('')}</div>
+      el.innerHTML = r.status === 'cancelled' ? `<div class="cancelled">Buyurtma bekor qilindi</div>` : `<div class="timeline">${flow.map((f, i) => `<div class="tl ${i < idx ? 'past' : ''} ${i === idx ? 'now' : ''}"><i>${i < idx ? ic('check',14) : i + 1}</i><span>${f[1]}</span></div>`).join('')}</div>
         <p class="muted">Jami: <b>${money(r.total)}</b> · ${fmtDate(r.created_at)}<br>Holat CRM'dan avtomatik yangilanadi.</p>`;
     };
     render(); timer = setInterval(render, 3500);
   }
   function openOrders() {
     const mine = loadJSON(LS_ORDERS, []);
-    const s = openModal(`<button class="x" data-close>✕</button><h2 class="mh">📦 Buyurtmalarim</h2>${mine.length ? `<div class="olist">${mine.map((o) => `<button class="o" data-code="${esc(o.code)}"><b>${esc(o.code)}</b><span>${fmtDate(o.created_at)}</span><strong>${money(o.total)}</strong></button>`).join('')}</div>` : '<p class="muted">Hali buyurtma yo\'q.</p>'}`);
+    const s = openModal(`<button class="x" data-close aria-label="Yopish">${ic('x',18)}</button><h2 class="mh">Buyurtmalarim</h2>${mine.length ? `<div class="olist">${mine.map((o) => `<button class="o" data-code="${esc(o.code)}"><b>${esc(o.code)}</b><span>${fmtDate(o.created_at)}</span><strong>${money(o.total)}</strong></button>`).join('')}</div>` : '<p class="muted">Hali buyurtma yo\'q.</p>'}`);
     s.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) return closeModal(); const b = e.target.closest('[data-code]'); if (b) openTracking(b.dataset.code); });
   }
   $('#btnOrders').addEventListener('click', openOrders);
   $('#btnKassa').addEventListener('click', () => { sfx.click(); hooks.walkToKassa(); });
-  $('#btnSound').addEventListener('click', (e) => { sfx.enabled = !sfx.enabled; e.currentTarget.textContent = sfx.enabled ? '🔊' : '🔇'; });
+  $('#btnSound').addEventListener('click', (e) => { sfx.enabled = !sfx.enabled; e.currentTarget.innerHTML = ic(sfx.enabled ? 'volume' : 'mute', 19); });
 
   /* ------------------------------------------------------------ intro */
   function showIntro(onStart) {
     const prof = getProfile(); const intro = $('#intro');
     intro.innerHTML = `<div class="intro-card">
-      <div class="brand big"><span class="logo">🛒</span><b>${esc(CONFIG.storeName)}</b></div>
+      <div class="brand big"><span class="logo">${ic('store',24)}</span><b>${esc(CONFIG.storeName)}</b></div>
       <h1>Do'konga o'z ko'zingiz bilan kiring</h1>
       <p class="sub">Birinchi shaxs 3D supermarket: savatni itarib yuring, mahsulotni qo'lingiz bilan olib savatga soling, kassada to'lang.</p>
       <label>Ismingiz<input id="av-name" maxlength="20" placeholder="Masalan: Aziz" value="${esc(prof.name || '')}" /></label>
       <button class="btn primary big" id="go">Do'konga kirish →</button>
-      <div class="keys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> yurish</span><span><kbd>Shift</kbd> yugurish</span><span>🖱 qarash</span><span><kbd>LMB</kbd>/<kbd>E</kbd> savatga olish</span><span><kbd>F</kbd> batafsil</span><span><kbd>C</kbd> savat</span><span><kbd>Esc</kbd> kursor</span></div>
-      <p class="demo-note vrnote hidden">🥽 Meta Quest brauzerida pastdagi <b>ENTER VR</b> tugmasi bilan VR rejimiga o'ting.</p>
+      <div class="keys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> yurish</span><span><kbd>Shift</kbd> yugurish</span><span>sichqoncha — qarash</span><span><kbd>LMB</kbd>/<kbd>E</kbd> savatga olish</span><span><kbd>F</kbd> batafsil</span><span><kbd>C</kbd> savat</span><span><kbd>Esc</kbd> kursor</span></div>
+      <p class="demo-note vrnote hidden">Meta Quest brauzerida pastdagi <b>ENTER VR</b> tugmasi bilan VR rejimiga o'ting.</p>
       ${DEMO ? '<p class="demo-note">DEMO rejim: ma\'lumotlar brauzerda saqlanadi. CRM: <a href="./crm/" target="_blank">/crm</a> (parol: <b>demo</b>)</p>' : ''}
     </div>`;
     intro.classList.remove('hidden');
@@ -341,7 +342,7 @@ export function createUI({ cart, hooks }) {
       const t = $('#target'); const c = $('#cross');
       if (!p) { t.classList.add('hidden'); c.classList.remove('on'); return; }
       c.classList.add('on'); t.classList.remove('hidden');
-      t.innerHTML = `<span class="e">${esc(p.emoji)}</span><div><b>${esc(p.name)}</b><small>${esc(CAT[p.category]?.name || '')}</small></div><strong>${p.stock > 0 ? money(p.price) : 'Tugagan'}</strong><em>${p.stock > 0 ? '<kbd>LMB</kbd> savatga · <kbd>F</kbd> batafsil' : 'Hozircha tugagan'}</em>`;
+      t.innerHTML = `<span class="e sq" style="background:${esc(p.color)}"></span><div><b>${esc(p.name)}</b><small>${esc(CAT[p.category]?.name || '')}</small></div><strong>${p.stock > 0 ? money(p.price) : 'Tugagan'}</strong><em>${p.stock > 0 ? '<kbd>LMB</kbd> savatga · <kbd>F</kbd> batafsil' : 'Hozircha tugagan'}</em>`;
     },
     setLockHint(v) { $('#lockhint').classList.toggle('hidden', !v); },
     showVrNote() { $('.vrnote')?.classList.remove('hidden'); },

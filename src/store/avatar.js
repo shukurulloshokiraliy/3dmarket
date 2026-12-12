@@ -66,7 +66,7 @@ export function createAvatar(look = DEFAULT_LOOK, opts = {}) {
   if (opts.name) { tag = nameSprite(opts.name, opts.nameColor); tag.position.y = 2.2; root.add(tag); }
 
   const api = {
-    group: root, phase: Math.random() * 6, pushing: false, wave: 0, jump: 0,
+    group: root, phase: Math.random() * 6, pushing: false, wave: 0, jump: 0, work: null, head, armL, armR,
     setLook(l) {
       m.skin.color.set(l.skin); m.shirt.color.set(l.shirt); m.hair.color.set(l.hair); if (l.pants) m.pants.color.set(l.pants);
       hairShort.visible = l.style === 'short'; hairLong.visible = l.style === 'long'; cap.visible = l.style === 'cap';
@@ -86,9 +86,13 @@ export function createAvatar(look = DEFAULT_LOOK, opts = {}) {
       if (api.wave > 0) { api.wave -= dt; armR.rotation.x = -2.6; armR.rotation.z = -0.3 + Math.sin(api.phase * 3) * 0.5; }
       let y = Math.abs(Math.sin(api.phase)) * 0.045 * k;
       if (api.jump > 0) { api.jump -= dt; y += Math.sin(Math.min(1, (0.6 - api.jump) / 0.6) * Math.PI) * 0.45; armL.rotation.x = armR.rotation.x = -2.8; }
+      if (api.work === 'scan') { const q = Math.sin(api.phase * 0.7); armL.rotation.x = -0.85; armL.rotation.z = 0.15; armR.rotation.x = -1.0 + q * 0.5; armR.rotation.z = -0.12 - q * 0.18; head.rotation.x = 0.22; }
+      else if (api.work === 'knead') { const q = Math.sin(api.phase * 1.6); armL.rotation.x = -1.05 + q * 0.38; armR.rotation.x = -1.05 - q * 0.38; armL.rotation.z = 0.12; armR.rotation.z = -0.12; head.rotation.x = 0.3; y += Math.abs(q) * 0.012; }
+      else if (api.work === 'peel') { const q = Math.sin(api.phase * 0.5); armL.rotation.x = -1.2 + q * 0.5; armR.rotation.x = -1.3 + q * 0.5; armL.rotation.z = 0.1; armR.rotation.z = -0.1; head.rotation.x = 0.1; }
+      else head.rotation.x = 0;
       body.position.y = y;
       head.rotation.y = Math.sin(api.phase * 0.5) * 0.05 * (1 - k);
-      if (k < 0.05 && !api.pushing && api.wave <= 0 && api.jump <= 0) { body.position.y = Math.sin(performance.now() / 700 + api.phase) * 0.008; }
+      if (k < 0.05 && !api.pushing && api.wave <= 0 && api.jump <= 0 && !api.work) { body.position.y = Math.sin(performance.now() / 700 + api.phase) * 0.008; }
     },
   };
   api.setLook(look);

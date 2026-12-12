@@ -1,3 +1,4 @@
+import { ic } from '../shared/icons.js';
 import { db } from '../shared/db.js';
 import { CONFIG, DEMO } from '../shared/config.js';
 import { CATEGORIES, CAT } from '../shared/categories.js';
@@ -20,7 +21,7 @@ async function load() { [S.orders, S.products] = await Promise.all([db.listOrder
 
 /* ---------- kirish ---------- */
 function loginView(err = '') {
-  root.innerHTML = `<div class="login"><form class="card" id="lf"><div class="logo" style="color:#0f172a"><i>🛒</i>${esc(CONFIG.storeName)} CRM</div>
+  root.innerHTML = `<div class="login"><form class="card" id="lf"><div class="logo" style="color:#0f172a"><i>${ic('store',20)}</i>${esc(CONFIG.storeName)} CRM</div>
     <h1>Kirish</h1><p>${DEMO ? "Demo rejim: istalgan email va parol <b>demo</b>" : 'Supabase foydalanuvchisi (email va parol)'}</p>
     <label>Email<input name="email" type="email" required value="${DEMO ? 'admin@market3d.uz' : ''}" /></label>
     <label>Parol<input name="password" type="password" required value="${DEMO ? 'demo' : ''}" /></label>
@@ -32,12 +33,12 @@ function loginView(err = '') {
 }
 
 /* ---------- ramka ---------- */
-const NAV = [['dashboard', '📊', 'Dashboard'], ['orders', '🧾', 'Buyurtmalar'], ['products', '📦', 'Mahsulotlar'], ['customers', '👥', 'Mijozlar'], ['settings', '⚙️', 'Sozlamalar']];
+const NAV = [['dashboard', ic('chart'), 'Dashboard'], ['orders', ic('receipt'), 'Buyurtmalar'], ['products', ic('box'), 'Mahsulotlar'], ['customers', ic('users'), 'Mijozlar'], ['settings', ic('gear'), 'Sozlamalar']];
 function shell() {
   const nw = S.orders.filter((o) => o.status === 'new').length;
-  root.innerHTML = `<div class="app"><aside class="nav"><div class="logo"><i>🛒</i>${esc(CONFIG.storeName)}</div>
+  root.innerHTML = `<div class="app"><aside class="nav"><div class="logo"><i>${ic('store',20)}</i>${esc(CONFIG.storeName)}</div>
     ${NAV.map(([id, ic, n]) => `<a href="#/${id}" class="${S.route === id ? 'on' : ''}">${ic} ${n}${id === 'orders' && nw ? `<span class="nb">${nw}</span>` : ''}</a>`).join('')}
-    <div class="sp"></div><a href="../" target="_blank">🛍 3D do'kon</a><div class="who">${esc(S.user?.email || '')}</div><a href="#" id="out">↩ Chiqish</a></aside><main id="main"></main></div>`;
+    <div class="sp"></div><a href="../" target="_blank">${ic('bag')}3D do'kon</a><div class="who">${esc(S.user?.email || '')}</div><a href="#" id="out">${ic('out')}Chiqish</a></aside><main id="main"></main></div>`;
   $('#out').addEventListener('click', async (e) => { e.preventDefault(); await db.signOut(); S.user = null; loginView(); });
 }
 function render() {
@@ -62,7 +63,7 @@ function dashboard(m) {
   <div class="grid2"><div class="panel"><h3>Oxirgi 7 kun tushumi</h3><div class="chart" id="chart"></div></div>
   <div class="panel"><h3>Eng ko'p sotilgan</h3><div class="rank">${tops.map(([n, q]) => `<div><span>${esc(n)}</span><b>${q}</b><i style="width:${(q / tmax) * 100}%"></i></div>`).join('') || '<span class="muted">Ma\'lumot yo\'q</span>'}</div></div></div>
   <div class="grid2"><div class="panel"><h3>Oxirgi buyurtmalar</h3><table><tr><th>Kod</th><th>Mijoz</th><th>Summa</th><th>Holat</th></tr>${S.orders.slice(0, 7).map((o) => `<tr class="click" data-o="${o.id}"><td><b>${esc(o.code)}</b></td><td>${esc(o.customer_name)}</td><td>${money(o.total)}</td><td>${tag(o.status)}</td></tr>`).join('')}</table></div>
-  <div class="panel"><h3>⚠️ Zaxira kam</h3><table>${low.map((p) => `<tr><td>${esc(p.emoji)} ${esc(p.name)}</td><td><b style="color:${p.stock ? '#b45309' : '#b91c1c'}">${p.stock}</b></td></tr>`).join('') || '<tr><td class="muted">Hammasi yetarli</td></tr>'}</table></div></div>`;
+  <div class="panel"><h3>Zaxira kam</h3><table>${low.map((p) => `<tr><td><span class="sq" style="background:${esc(p.color)}"></span>${esc(p.name)}</td><td><b style="color:${p.stock ? '#b45309' : '#b91c1c'}">${p.stock}</b></td></tr>`).join('') || '<tr><td class="muted">Hammasi yetarli</td></tr>'}</table></div></div>`;
   drawChart($('#chart'), days);
   m.querySelectorAll('[data-o]').forEach((r) => r.addEventListener('click', () => openOrder(r.dataset.o)));
 }
@@ -81,7 +82,7 @@ function ordersView(m) {
   const cols = [...STATUS_FLOW, 'cancelled'];
   const list = S.orders.filter((o) => !S.q || (o.code + o.customer_name + o.phone).toLowerCase().includes(S.q.toLowerCase()));
   m.innerHTML = `<h2 class="pt">Buyurtmalar <button class="btn sm" id="newTest">+ Test buyurtma</button></h2><div class="tools"><input id="q" placeholder="Qidirish: kod, ism, telefon" value="${esc(S.q)}"/></div>
-  <div class="kanban">${cols.map((c) => { const l = list.filter((o) => o.status === c).slice(0, c === 'done' || c === 'cancelled' ? 12 : 60); return `<div class="col" data-s="${c}"><h4>${STATUS[c].label}<span>${list.filter((o) => o.status === c).length}</span></h4>${l.map((o) => `<div class="oc ${S.flash.has(o.id) ? 'flash' : ''}" draggable="true" data-o="${o.id}"><b>${esc(o.code)} · ${money(o.total)}</b><span>${esc(o.customer_name)}</span><span class="m">${o.delivery_type === 'pickup' ? '🏬 Olib ketish' : '🚚 ' + esc(o.address)}</span><span class="m">${fmtDate(o.created_at)} · ${PAYMENTS[o.payment_method] || ''}</span></div>`).join('')}</div>`; }).join('')}</div>`;
+  <div class="kanban">${cols.map((c) => { const l = list.filter((o) => o.status === c).slice(0, c === 'done' || c === 'cancelled' ? 12 : 60); return `<div class="col" data-s="${c}"><h4>${STATUS[c].label}<span>${list.filter((o) => o.status === c).length}</span></h4>${l.map((o) => `<div class="oc ${S.flash.has(o.id) ? 'flash' : ''}" draggable="true" data-o="${o.id}"><b>${esc(o.code)} · ${money(o.total)}</b><span>${esc(o.customer_name)}</span><span class="m">${o.delivery_type === 'pickup' ? 'Olib ketish' : '' + esc(o.address)}</span><span class="m">${fmtDate(o.created_at)} · ${PAYMENTS[o.payment_method] || ''}</span></div>`).join('')}</div>`; }).join('')}</div>`;
   const q = $('#q'); q.addEventListener('input', () => { S.q = q.value; const p = q.selectionStart; ordersView(m); const n = $('#q'); n.focus(); n.setSelectionRange(p, p); });
   $('#newTest').addEventListener('click', async () => { const p = S.products.filter((x) => x.stock > 0).slice(0, 3); const items = p.map((x) => ({ id: x.id, name: x.name, price: x.price, qty: 1, unit: x.unit, emoji: x.emoji })); const sub = items.reduce((s, i) => s + i.price, 0); await db.createOrder({ id: uid(), code: orderCode(), customer_name: 'Test Mijoz', phone: '+998901234567', address: 'Test manzil 1', delivery_type: 'delivery', payment_method: 'card', payment_status: 'paid', status: 'new', items, subtotal: sub, delivery_fee: 15000, total: sub + 15000, note: 'CRM test', created_at: new Date().toISOString() }); await refresh(); });
   m.querySelectorAll('.oc').forEach((c) => { c.addEventListener('click', () => openOrder(c.dataset.o)); c.addEventListener('dragstart', (e) => e.dataTransfer.setData('text/plain', c.dataset.o)); });
@@ -92,11 +93,11 @@ function openOrder(id) {
   const o = S.orders.find((x) => x.id === id); if (!o) return; document.querySelector('.drawer')?.remove();
   const i = STATUS_FLOW.indexOf(o.status); const next = STATUS_FLOW[i + 1];
   const d = document.createElement('div'); d.className = 'drawer';
-  d.innerHTML = `<div style="display:flex;justify-content:space-between"><h3>${esc(o.code)}</h3><button class="btn sm" data-x>✕</button></div><div>${tag(o.status)} <span class="muted">${fmtDate(o.created_at)}</span></div>
-  <div class="btns">${next ? `<button class="btn p" data-s="${next}">→ ${o.delivery_type === 'pickup' && next === 'delivering' ? 'Olib ketishga tayyor' : STATUS[next].label}</button>` : ''}${o.status !== 'cancelled' && o.status !== 'done' ? '<button class="btn d" data-s="cancelled">Bekor qilish</button>' : ''}<button class="btn" onclick="window.print()">🖨 Chop etish</button></div>
+  d.innerHTML = `<div style="display:flex;justify-content:space-between"><h3>${esc(o.code)}</h3><button class="btn sm" data-x>${ic('x',16)}</button></div><div>${tag(o.status)} <span class="muted">${fmtDate(o.created_at)}</span></div>
+  <div class="btns">${next ? `<button class="btn p" data-s="${next}">→ ${o.delivery_type === 'pickup' && next === 'delivering' ? 'Olib ketishga tayyor' : STATUS[next].label}</button>` : ''}${o.status !== 'cancelled' && o.status !== 'done' ? '<button class="btn d" data-s="cancelled">Bekor qilish</button>' : ''}<button class="btn" onclick="window.print()">${ic('printer',16)}Chop etish</button></div>
   <div class="dl"><span>Mijoz</span><b>${esc(o.customer_name)}</b></div><div class="dl"><span>Telefon</span><b><a href="tel:${esc(o.phone)}">${esc(o.phone)}</a></b></div>
   <div class="dl"><span>${o.delivery_type === 'pickup' ? 'Turi' : 'Manzil'}</span><b>${o.delivery_type === 'pickup' ? 'Olib ketish' : esc(o.address)}</b></div><div class="dl"><span>To'lov</span><b>${PAYMENTS[o.payment_method]} · ${o.payment_status === 'paid' ? "to'langan" : "to'lanmagan"}</b></div>${o.note ? `<div class="dl"><span>Izoh</span><b>${esc(o.note)}</b></div>` : ''}
-  <h4>Mahsulotlar</h4>${o.items.map((x) => `<div class="dl"><span>${esc(x.emoji)} ${esc(x.name)} × ${x.qty}</span><b>${money(x.price * x.qty)}</b></div>`).join('')}
+  <h4>Mahsulotlar</h4>${o.items.map((x) => `<div class="dl"><span>${esc(x.name)} × ${x.qty}</span><b>${money(x.price * x.qty)}</b></div>`).join('')}
   <div class="dl"><span>Yetkazib berish</span><b>${o.delivery_fee ? money(o.delivery_fee) : 'Bepul'}</b></div><div class="dl t"><span>Jami</span><b>${money(o.total)}</b></div>`;
   document.body.appendChild(d);
   d.addEventListener('click', (e) => { if (e.target.closest('[data-x]')) d.remove(); const b = e.target.closest('[data-s]'); if (b) { setStatus(o.id, b.dataset.s).then(() => { d.remove(); openOrder(o.id); }); } });
@@ -107,9 +108,9 @@ function productsView(m) {
   const list = S.products.filter((p) => (!S.cat || p.category === S.cat) && (!S.q || p.name.toLowerCase().includes(S.q.toLowerCase())));
   m.innerHTML = `<h2 class="pt">Mahsulotlar <span class="muted" style="font-size:14px">${S.products.length} ta · o'zgarishlar 3D do'konda darhol ko'rinadi</span></h2>
   <div class="tools"><input id="q" placeholder="Qidirish…" value="${esc(S.q)}"/><select id="cat"><option value="">Barcha bo'limlar</option>${CATEGORIES.map((c) => `<option value="${c.id}" ${S.cat === c.id ? 'selected' : ''}>${c.name}</option>`).join('')}</select><button class="btn p" id="add">+ Yangi mahsulot</button></div>
-  <div class="panel" style="padding:6px 10px"><table><tr><th>Mahsulot</th><th>Bo'lim</th><th>Narx</th><th>Zaxira</th><th>Holat</th><th></th></tr>${list.map((p) => `<tr><td><span class="pe" style="background:${esc(p.color)}33">${esc(p.emoji)}</span><b>${esc(p.name)}</b></td><td>${esc(CAT[p.category]?.name || p.category)}</td>
+  <div class="panel" style="padding:6px 10px"><table><tr><th>Mahsulot</th><th>Bo'lim</th><th>Narx</th><th>Zaxira</th><th>Holat</th><th></th></tr>${list.map((p) => `<tr><td><span class="pe" style="background:${esc(p.color)}"></span><b>${esc(p.name)}</b></td><td>${esc(CAT[p.category]?.name || p.category)}</td>
   <td><input class="inl" data-id="${esc(p.id)}" data-f="price" type="number" value="${p.price}" style="width:110px"/></td><td><input class="inl" data-id="${esc(p.id)}" data-f="stock" type="number" value="${p.stock}" style="width:80px"/></td>
-  <td>${p.active === false ? '<span class="muted">Yashirin</span>' : p.stock > 0 ? '✅' : '<b style="color:#b91c1c">Tugagan</b>'}</td><td style="white-space:nowrap"><button class="btn sm" data-e="${esc(p.id)}">Tahrir</button> <button class="btn sm d" data-d="${esc(p.id)}">O'chirish</button></td></tr>`).join('')}</table></div>`;
+  <td>${p.active === false ? '<span class="muted">Yashirin</span>' : p.stock > 0 ? '<span class="ok-dot"></span>Bor' : '<b style="color:#b91c1c">Tugagan</b>'}</td><td style="white-space:nowrap"><button class="btn sm" data-e="${esc(p.id)}">Tahrir</button> <button class="btn sm d" data-d="${esc(p.id)}">O'chirish</button></td></tr>`).join('')}</table></div>`;
   const q = $('#q'); q.addEventListener('input', () => { S.q = q.value; const p = q.selectionStart; productsView(m); const n = $('#q'); n.focus(); n.setSelectionRange(p, p); });
   $('#cat').addEventListener('change', (e) => { S.cat = e.target.value; productsView(m); });
   $('#add').addEventListener('click', () => productForm());
@@ -126,7 +127,7 @@ function productForm(p = null) {
   <label>Shakli (3D)<select name="shape">${['bottle', 'can', 'carton', 'jar', 'tub', 'bag', 'box', 'tray', 'loaf', 'fruit'].map((s) => `<option ${v.shape === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
   <label>Narx (so'm)<input name="price" type="number" min="0" required value="${v.price}"/></label><label>Eski narx (chegirma)<input name="old_price" type="number" min="0" value="${v.old_price || ''}"/></label>
   <label>Birlik<input name="unit" value="${esc(v.unit)}"/></label><label>Zaxira<input name="stock" type="number" min="0" value="${v.stock}"/></label>
-  <label>Emoji<input name="emoji" value="${esc(v.emoji)}"/></label><label>Etiketka rangi<input name="color" type="color" value="${esc(v.color)}"/></label>
+  <label>Etiketka belgisi<input name="emoji" value="${esc(v.emoji)}"/></label><label>Etiketka rangi<input name="color" type="color" value="${esc(v.color)}"/></label>
   <label class="full" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="active" style="width:auto" ${v.active !== false ? 'checked' : ''}/> Do'konda ko'rsatilsin</label>
   <div class="acts"><button type="button" class="btn" data-x>Bekor</button><button class="btn p">Saqlash</button></div></form>`;
   document.body.appendChild(el);
@@ -147,7 +148,7 @@ function customersView(m) {
   m.innerHTML = `<h2 class="pt">Mijozlar <span class="muted" style="font-size:14px">${list.length} ta</span></h2><div class="tools"><input id="q" placeholder="Ism yoki telefon" value="${esc(S.q)}"/></div>
   <div class="panel" style="padding:6px 10px"><table><tr><th>Mijoz</th><th>Telefon</th><th>Buyurtmalar</th><th>Jami xarid</th><th>Oxirgi</th><th>Status</th></tr>${list.map((c) => `<tr class="click" data-p="${esc(c.phone)}"><td><b>${esc(c.name)}</b></td><td>${esc(c.phone)}</td><td>${c.n}</td><td>${money(c.sum)}</td><td>${fmtDate(c.last)}</td><td>${c.sum > 1e6 ? '<span class="tag" style="background:#d97706">⭐ VIP</span>' : c.n > 1 ? '<span class="tag" style="background:#2563eb">Doimiy</span>' : '<span class="tag" style="background:#64748b">Yangi</span>'}</td></tr>`).join('')}</table></div>`;
   const q = $('#q'); q.addEventListener('input', () => { S.q = q.value; const p = q.selectionStart; customersView(m); const n = $('#q'); n.focus(); n.setSelectionRange(p, p); });
-  m.querySelectorAll('[data-p]').forEach((r) => r.addEventListener('click', () => { const c = list.find((x) => x.phone === r.dataset.p); document.querySelector('.drawer')?.remove(); const d = document.createElement('div'); d.className = 'drawer'; d.innerHTML = `<div style="display:flex;justify-content:space-between"><h3>${esc(c.name)}</h3><button class="btn sm" data-x>✕</button></div><p><a href="tel:${esc(c.phone)}">${esc(c.phone)}</a> · jami ${money(c.sum)}</p>${c.orders.map((o) => `<div class="dl"><span>${esc(o.code)} · ${fmtDate(o.created_at)}</span><b>${money(o.total)} ${tag(o.status)}</b></div>`).join('')}`; document.body.appendChild(d); d.querySelector('[data-x]').onclick = () => d.remove(); }));
+  m.querySelectorAll('[data-p]').forEach((r) => r.addEventListener('click', () => { const c = list.find((x) => x.phone === r.dataset.p); document.querySelector('.drawer')?.remove(); const d = document.createElement('div'); d.className = 'drawer'; d.innerHTML = `<div style="display:flex;justify-content:space-between"><h3>${esc(c.name)}</h3><button class="btn sm" data-x>${ic('x',16)}</button></div><p><a href="tel:${esc(c.phone)}">${esc(c.phone)}</a> · jami ${money(c.sum)}</p>${c.orders.map((o) => `<div class="dl"><span>${esc(o.code)} · ${fmtDate(o.created_at)}</span><b>${money(o.total)} ${tag(o.status)}</b></div>`).join('')}`; document.body.appendChild(d); d.querySelector('[data-x]').onclick = () => d.remove(); }));
 }
 
 /* ---------- sozlamalar ---------- */
@@ -167,7 +168,7 @@ let unsub = [];
 async function start() {
   await load(); S.route = location.hash.replace('#/', '') || 'dashboard'; render();
   unsub.forEach((f) => f()); unsub = [];
-  unsub.push(db.onOrders(async (ev) => { const before = new Set(S.orders.map((o) => o.id)); await load(); const fresh = S.orders.filter((o) => !before.has(o.id)); if (ev.type === 'INSERT' || fresh.length) { fresh.forEach((o) => S.flash.add(o.id)); beep(); toast(`🛎 Yangi buyurtma${fresh[0] ? ': ' + fresh[0].code + ' · ' + money(fresh[0].total) : ''}`); setTimeout(() => S.flash.clear(), 2500); } render(); }));
+  unsub.push(db.onOrders(async (ev) => { const before = new Set(S.orders.map((o) => o.id)); await load(); const fresh = S.orders.filter((o) => !before.has(o.id)); if (ev.type === 'INSERT' || fresh.length) { fresh.forEach((o) => S.flash.add(o.id)); beep(); toast(`Yangi buyurtma${fresh[0] ? ': ' + fresh[0].code + ' · ' + money(fresh[0].total) : ''}`); setTimeout(() => S.flash.clear(), 2500); } render(); }));
   unsub.push(db.onProducts(async () => { await load(); if (S.route === 'products' && !document.querySelector('.modal') && !document.activeElement?.classList?.contains('inl')) render(); }));
 }
 (async () => { try { S.user = await db.getUser(); } catch {} S.user ? start() : loginView(); })();

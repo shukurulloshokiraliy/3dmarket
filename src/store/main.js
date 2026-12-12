@@ -47,14 +47,14 @@ async function boot() {
     cart,
     hooks: {
       getProducts: () => products,
-      focusCategory: (id) => { const c = CAT[id]; const pos = world.categoryPosition(id); const ap = world.approach(null, id); if (!ap) return ui.toast("Bu bo'limda hozircha mahsulot yo'q", 'warn'); setBeacon(pos); ui.setHint(`📍 ${c.emoji} ${c.name} bo'limiga yo'l`); lockOff(); walkTo(ap, () => setBeacon(null)); },
-      focusProduct: (p) => { const pos = world.locate(p.id); const ap = world.approach(p.id); if (!ap) return ui.openProduct(p); setBeacon(pos); ui.setHint(`📍 ${p.emoji} ${p.name} tomon yurilmoqda…`); walkTo(ap, () => { setBeacon(null); }); },
+      focusCategory: (id) => { const c = CAT[id]; const pos = world.categoryPosition(id); const ap = world.approach(null, id); if (!ap) return ui.toast("Bu bo'limda hozircha mahsulot yo'q", 'warn'); setBeacon(pos); ui.setHint(`${c.name} bo'limiga yo'l`); lockOff(); walkTo(ap, () => setBeacon(null)); },
+      focusProduct: (p) => { const pos = world.locate(p.id); const ap = world.approach(p.id); if (!ap) return ui.openProduct(p); setBeacon(pos); ui.setHint(`${p.name} tomon yurilmoqda…`); walkTo(ap, () => { setBeacon(null); }); },
       walkToKassa: () => {
         if (!cart.count()) return ui.toast("Savat bo'sh. Avval mahsulot tanlang.", 'warn');
         const k = world.kassas.reduce((b, c) => (Math.hypot(c.zoneX - player.pos.x, c.zoneZ - player.pos.z) < Math.hypot(b.zoneX - player.pos.x, b.zoneZ - player.pos.z) ? c : b));
-        ui.setHint(`💳 Kassa ${k.index} tomon yurilmoqda…`); walkTo({ x: k.zoneX, z: k.zoneZ }, null);
+        ui.setHint(`Kassa ${k.index} tomon yurilmoqda…`); walkTo({ x: k.zoneX, z: k.zoneZ }, null);
       },
-      onAdd: (p, q) => { sfx.thud(); ui.toast(`${p.emoji} ${p.name} savatga qo'shildi${q > 1 ? ' × ' + q : ''}`, 'ok', 1800); },
+      onAdd: (p, q) => { sfx.thud(); ui.toast(`${p.name} savatga qo'shildi${q > 1 ? ' × ' + q : ''}`, 'ok', 1800); },
       onOrderPlaced: (o) => { sfx.success(); const k = nearestKassa(); k.cashier.wave = 1.6; confetti(); ui.toast(`Buyurtma ${o.code} qabul qilindi`, 'ok', 4000); },
       onModal: (open) => { if (open) { ui.hideTooltip(); lockOff(); } },
     },
@@ -70,7 +70,7 @@ async function boot() {
   ui.showIntro((profile) => {
     mode = 'play'; input.yaw = Math.PI; input.pitch = -0.05; sfx.startAmbient(); sfx.success();
     ui.setHint('WASD — yurish · Shift — yugurish · chap tugma / E — savatga olish · F — batafsil · C — savat');
-    ui.toast(`Xush kelibsiz, ${profile.name}! 👋`, 'ok');
+    ui.toast(`Xush kelibsiz, ${profile.name}!`, 'ok');
     if (!input.coarse) input.lock();
   });
   ui.hideLoading();
@@ -191,7 +191,7 @@ async function boot() {
     fwd.set(Math.sin(hh), 0, Math.cos(hh)); rgt.set(-Math.cos(hh), 0, Math.sin(hh));
     cartModel.group.position.set(player.pos.x + fwd.x * CART_AHEAD, bob.bobY * 0.3, player.pos.z + fwd.z * CART_AHEAD); cartModel.group.rotation.set(0, hh, bob.roll * 0.5);
     cartModel.group.updateMatrixWorld(true);
-    cartModel.group.localToWorld(HL.set(-0.2, 0.98, -0.83)); cartModel.group.localToWorld(HR.set(0.2, 0.98, -0.83));
+    cartModel.group.localToWorld(HL.set(0.2, 0.98, -0.83)); cartModel.group.localToWorld(HR.set(-0.2, 0.98, -0.83));
     hands.group.visible = !renderer.xr.isPresenting && mode === 'play';
     const camBase = renderer.xr.isPresenting ? camPos : camPos;
     SL.copy(camBase).addScaledVector(rgt, -0.2).addScaledVector(fwd, -0.06); SL.y -= 0.34;
@@ -214,7 +214,7 @@ async function boot() {
     }
     if (u >= 1) {
       pick.phase++; pick.t = 0;
-      if (pick.phase === 4 && !pick.added) { pick.added = true; cart.add(pick.p, 1); sfx.thud(); sfx.add(); ui.toast(`${pick.p.emoji} ${pick.p.name} savatga qo'shildi`, 'ok', 1500); scene.remove(pick.mesh); }
+      if (pick.phase === 4 && !pick.added) { pick.added = true; cart.add(pick.p, 1); sfx.thud(); sfx.add(); ui.toast(`${pick.p.name} savatga qo'shildi`, 'ok', 1500); scene.remove(pick.mesh); }
       if (pick.phase > 4) endPick();
     }
   }
@@ -227,14 +227,14 @@ async function boot() {
     if (z && !inZone) {
       inZone = true;
       if (cart.count() && !ui.modalOpen && mode === 'play') { sfx.scan(); z.cashier.wave = 1.2; lockOff(); if (renderer.xr.isPresenting) renderer.xr.getSession()?.end(); ui.openCheckout(); }
-      else if (!cart.count()) ui.toast("Kassa: savat bo'sh. Avval mahsulot tanlang 🙂", 'info', 2500);
+      else if (!cart.count()) ui.toast("Kassa: savat bo'sh. Avval mahsulot tanlang", 'info', 2500);
     }
     if (!z) inZone = false;
   }
   function areaHint() {
     if (auto || ui.modalOpen || target) return; let best = null; let bd = 3.8;
     for (const hb of world.hitboxes) { const p = hb.matrixWorld.elements; const d = Math.hypot(p[12] - player.pos.x, p[14] - player.pos.z); if (d < bd) { bd = d; best = hb.userData.product.category; } }
-    const nm = best ? `${CAT[best].emoji} ${CAT[best].name} bo'limi` : ''; if (nm !== areaName) { areaName = nm; ui.setHint(nm ? `<b>${nm}</b> · mahsulotga qarang va chap tugmani bosing` : defaultHint); }
+    const nm = best ? `${CAT[best].name} bo'limi` : ''; if (nm !== areaName) { areaName = nm; ui.setHint(nm ? `<b>${nm}</b> · mahsulotga qarang va chap tugmani bosing` : defaultHint); }
   }
 
   /* -------------------------------------------------- katalogni jonli yangilash */
