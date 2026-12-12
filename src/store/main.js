@@ -24,8 +24,8 @@ const ease = (u) => (u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2);
 async function boot() {
   const canvas = document.getElementById('scene');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.shadowMap.enabled = false;
   renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.0;
   renderer.xr.enabled = true; try { renderer.xr.setReferenceSpaceType('local-floor'); } catch {}
   const scene = new THREE.Scene(); scene.background = new THREE.Color('#bcd6ea'); scene.fog = new THREE.Fog('#bcd6ea', 70, 190);
@@ -38,7 +38,7 @@ async function boot() {
   const cart = createCart();
   let world = buildWorld(products); scene.add(world.group);
   let minimap;
-  const player = { pos: new THREE.Vector3(-14, 0, 14.4), speed: 0, bob: 0, lastStep: 0 };
+  const player = { pos: new THREE.Vector3(-8, 0, 10.6), speed: 0, bob: 0, lastStep: 0 };
   const cartModel = createCartModel({ accent: CONFIG.brandColor }); scene.add(cartModel.group);
   const hands = createHands(); scene.add(hands.group);
   let mode = 'intro'; let auto = null; let beacon = null; let beaconT = 0; let pick = null; let target = null;
@@ -94,10 +94,17 @@ async function boot() {
 
   /* -------------------------------------------------- nishonga olish (ko'z markazi) */
   const ray = new THREE.Raycaster(); const CENTER = new THREE.Vector2(0, 0);
+  const bmin = new THREE.Vector3(); const bmax = new THREE.Vector3(); const bb = new THREE.Box3(); const hitP = new THREE.Vector3();
   function pickFrom(far) {
     ray.far = far; const hits = ray.intersectObjects(world.hitboxes, false); if (!hits.length) return null;
-    const h = hits[0]; const solid = ray.intersectObject(world.solid, false)[0];
-    if (solid && solid.distance < h.distance - 0.05) return null;
+    const h = hits[0];
+    // to'siq: mahsulotdan oldin boshqa javon/jihoz kirib kelsa ko'rinmaydi (arzon AABB testi)
+    for (const c of world.colliders) {
+      bmin.set(c.minX, 0, c.minZ); bmax.set(c.maxX, 2.4, c.maxZ); bb.set(bmin, bmax);
+      if (!ray.ray.intersectBox(bb, hitP)) continue;
+      const tEnter = hitP.distanceTo(ray.ray.origin);
+      if (h.distance - tEnter > 0.95 && tEnter < h.distance) return null;
+    }
     return { product: h.object.userData.product, object: h.object, point: h.point };
   }
   const highlight = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.16, depthWrite: false })); highlight.visible = false; highlight.renderOrder = 5;
@@ -275,11 +282,18 @@ async function boot() {
   if (navigator.xr?.isSessionSupported) navigator.xr.isSessionSupported('immersive-vr').then((ok) => { if (ok) { const b = VRButton.createButton(renderer); b.classList.add('vrbtn'); document.body.appendChild(b); ui.showVrNote(); } }).catch(() => {});
 
   /* -------------------------------------------------- tsikl */
+  let pr = renderer.getPixelRatio(); const prMax = pr; let slow = 0; let fast = 0; let fovT = 74;
+  function adapt(dt) {
+    if (dt > 0.026) { slow += dt; fast = 0; } else if (dt < 0.015) { fast += dt; slow = Math.max(0, slow - dt); } else { slow = Math.max(0, slow - dt * 0.5); fast = 0; }
+    if (slow > 1.5 && pr > 0.6) { pr = Math.max(0.6, pr - 0.2); renderer.setPixelRatio(pr); resize(); slow = 0; }
+    else if (fast > 6 && pr < prMax) { pr = Math.min(prMax, pr + 0.15); renderer.setPixelRatio(pr); resize(); fast = 0; }
+  }
   function resize() { const w = window.innerWidth, h = window.innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
   window.addEventListener('resize', resize); resize();
   const clock = new THREE.Clock(); let time = 0; let mmT = 0; let lockT = 0;
   function frame() {
     const dt = Math.min(0.05, clock.getDelta()); time += dt;
+    adapt(dt); fovT = 74 + Math.min(1, player.speed / 5.6) * 7; if (Math.abs(camera.fov - fovT) > 0.05) { camera.fov += (fovT - camera.fov) * Math.min(1, dt * 6); camera.updateProjectionMatrix(); }
     input.enabled = !ui.modalOpen && !ui.cartOpen;
     const bob = updatePlayer(dt); updateView(dt, time, bob); world.update(dt, camera.position); updateAim(dt);
     if (beacon) { beaconT -= dt; beacon.userData.ring.scale.setScalar(1 + (time % 1) * 0.6); beacon.userData.ring.material.opacity = 0.9 - (time % 1) * 0.7; beacon.userData.beam.material.opacity = 0.24 + Math.sin(time * 3) * 0.08; if (beaconT <= 0) setBeacon(null); }

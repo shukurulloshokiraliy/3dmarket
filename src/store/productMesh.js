@@ -119,16 +119,49 @@ export function textSignTexture(text, bg, fg = '#fff', w = 512, h = 128, sub = '
 
 
 
+/* ----------------------------------------------------------------- atlas (draw call kamaytirish) */
+class Atlas {
+  constructor(cw, ch, cols, rows, pad) {
+    this.cw = cw; this.ch = ch; this.cols = cols; this.rows = rows; this.pad = pad; this.W = cw * cols; this.H = ch * rows; this.map = new Map(); this.next = 0;
+    this.canvas = document.createElement('canvas'); this.canvas.width = this.W; this.canvas.height = this.H; this.ctx = this.canvas.getContext('2d');
+    this.tex = new THREE.CanvasTexture(this.canvas); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 8;
+  }
+  cell(key, src) {
+    let c = this.map.get(key);
+    if (!c) {
+      if (this.next >= this.cols * this.rows) return null;
+      const i = this.next++; const cx = (i % this.cols) * this.cw; const cy = Math.floor(i / this.cols) * this.ch; const q = this.pad;
+      this.ctx.drawImage(src, cx + q, cy + q, this.cw - q * 2, this.ch - q * 2); this.tex.needsUpdate = true;
+      c = { u0: (cx + q) / this.W, u1: (cx + this.cw - q) / this.W, v0: 1 - (cy + this.ch - q) / this.H, v1: 1 - (cy + q) / this.H }; this.map.set(key, c);
+    }
+    return c;
+  }
+  remap(geo, c) {
+    const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, c.u0 + uv.getX(i) * (c.u1 - c.u0), c.v0 + uv.getY(i) * (c.v1 - c.v0));
+    uv.needsUpdate = true; return geo;
+  }
+  dispose() { this.tex.dispose(); this.map.clear(); this.next = 0; this.ctx.clearRect(0, 0, this.W, this.H); }
+}
+const labelAtlas = new Atlas(224, 308, 8, 13, 3);
+const tagAtlas = new Atlas(256, 112, 8, 18, 2);
+const atlasLabelMat = new THREE.MeshStandardMaterial({ map: labelAtlas.tex, roughness: 0.38, alphaTest: 0.5 });
+const atlasTagMat = new THREE.MeshBasicMaterial({ map: tagAtlas.tex });
+/** Etiketka geometriyasini atlas katagiga moslab, umumiy materialni qaytaradi (to'lsa - alohida material) */
+function atlasLabel(geo, p) {
+  const c = labelAtlas.cell(cacheKey('lm', p), labelTexture(p).image);
+  if (!c) return labelMaterialSolo(p); labelAtlas.remap(geo, c); return atlasLabelMat;
+}
+
 /* ----------------------------------------------------------------- materials */
 export const bodyMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0.04 });
 const labelMats = new Map();
-export function labelMaterial(p) {
+function labelMaterialSolo(p) {
   const k = cacheKey('lm', p);
   if (!labelMats.has(k)) labelMats.set(k, new THREE.MeshStandardMaterial({ map: labelTexture(p), roughness: 0.38, alphaTest: 0.5 }));
   return labelMats.get(k);
 }
 const tagMats = new Map();
-export function tagMaterial(p) {
+function tagMaterialSolo(p) {
   const k = cacheKey('tm', p);
   if (!tagMats.has(k)) tagMats.set(k, new THREE.MeshBasicMaterial({ map: tagTexture(p), transparent: false }));
   return tagMats.get(k);
@@ -144,14 +177,14 @@ export function paint(geo, hex) {
   return geo;
 }
 const box = (w, h, d, x, y, z, color) => paint(new THREE.BoxGeometry(w, h, d).translate(x, y, z), color);
-const cyl = (rt, rb, h, x, y, z, color, seg = 14) => paint(new THREE.CylinderGeometry(rt, rb, h, seg).translate(x, y, z), color);
+const cyl = (rt, rb, h, x, y, z, color, seg = 10) => paint(new THREE.CylinderGeometry(rt, rb, h, seg).translate(x, y, z), color);
 const labelPlane = (w, y, z, tilt = 0) => {
   const h = w * (352 / 256);
   const g = new THREE.PlaneGeometry(w, h);
   if (tilt) g.rotateX(tilt);
   return g.translate(0, y, z);
 };
-const curvedLabel = (r, arcW, y) => { const h = arcW * (352 / 256); const th = arcW / r; return new THREE.CylinderGeometry(r, r, h, 24, 1, true, -th / 2, th).translate(0, y, 0); };
+const curvedLabel = (r, arcW, y) => { const h = arcW * (352 / 256); const th = arcW / r; return new THREE.CylinderGeometry(r, r, h, 10, 1, true, -th / 2, th).translate(0, y, 0); };
 const mix = (hex, other, t) => '#' + new THREE.Color(hex).lerp(new THREE.Color(other), t).getHexString();
 
 /** Bitta nusxa. Old tomoni +Z, pastki markazi y=0. */
@@ -207,7 +240,7 @@ function singleParts(p) {
       w = 0.35; h = 0.3; d = 0.25; break;
     }
     case 'loaf': {
-      const g = paint(new THREE.SphereGeometry(1, 14, 10).scale(0.15, 0.075, 0.08).translate(0, 0.075, 0), col);
+      const g = paint(new THREE.SphereGeometry(1, 9, 6).scale(0.15, 0.075, 0.08).translate(0, 0.075, 0), col);
       body.push(g);
       body.push(box(0.34, 0.01, 0.2, 0, 0.005, 0, '#e8d3a8'));
       label = labelPlane(0.13, 0.12, 0.11, -0.25);
@@ -264,8 +297,8 @@ export function createSlot(p, slotW, mode = 'upright') {
   }
   const spacing = slotW / count;
   const { bodyGeo, labelGeo } = packCopies(p, count, spacing, rows, rowGap, mode === 'flat');
-  const bm = new THREE.Mesh(bodyGeo, bodyMat); const lm = new THREE.Mesh(labelGeo, labelMaterial(p));
-  g.add(bm, lm);
+  const bm = new THREE.Mesh(bodyGeo, bodyMat); const lm = new THREE.Mesh(labelGeo, atlasLabel(labelGeo, p));
+  bm.userData.merge = lm.userData.merge = true; g.add(bm, lm);
   const height = base.h * PRODUCT_SCALE;
   g.userData = { height, depth: dd, dims: base, rowGap, width: w };
   return g;
@@ -273,66 +306,122 @@ export function createSlot(p, slotW, mode = 'upright') {
 
 /** Narx yorlig'i mesh (shelf lip uchun) */
 export function createTag(p, w = 0.66) {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * (140 / 320)), tagMaterial(p));
+  const tg = new THREE.PlaneGeometry(w, w * (140 / 320)); const tc = tagAtlas.cell(cacheKey('tm', p), tagTexture(p).image); if (tc) tagAtlas.remap(tg, tc); const m = new THREE.Mesh(tg, tc ? atlasTagMat : tagMaterialSolo(p)); m.userData.merge = true;
   return m;
 }
 
 /** Bitta mahsulot (savat ichi / uchib ketish animatsiyasi uchun) */
 export function createSingleProduct(p, scale = 1) {
+  if (p.shape === 'fruit') { const h = produceHandful(p); h.scale.multiplyScalar(scale); return h; }
   const pp = p.shape === 'fruit' ? { ...p, shape: 'bag' } : p;
   const { bodyGeo, labelGeo } = packCopies(pp, 1, 1, 1, 0, false);
   const g = new THREE.Group();
-  g.add(new THREE.Mesh(bodyGeo, bodyMat), new THREE.Mesh(labelGeo, labelMaterial(pp)));
+  g.add(new THREE.Mesh(bodyGeo, bodyMat), new THREE.Mesh(labelGeo, atlasLabel(labelGeo, pp)));
   g.scale.setScalar(scale / PRODUCT_SCALE * PRODUCT_SCALE);
   return g;
 }
 
-/** Meva-sabzavot savati: yog'och quti + ustma-ust meva sharlar */
+/* ---------------------------------------------------------------- meva-sabzavot modellari */
+const lathe = (pts, seg, color, x = 0, y = 0, z = 0) => paint(new THREE.LatheGeometry(pts.map(([r, h]) => new THREE.Vector2(r, h)), seg).translate(x, y, z), color);
+const jit = (c, rnd, a = 0.05) => { const k = new THREE.Color(c); k.offsetHSL((rnd() - 0.5) * 0.02, (rnd() - 0.5) * 0.08, (rnd() - 0.5) * a * 2); return '#' + k.getHexString(); };
+const tx = (g, x, y, z, rx = 0, ry = 0, rz = 0, s = 1) => { const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(s, s, s)); return g.applyMatrix4(m); };
+
+/** Bitta meva/sabzavot: [{geos}, radius]. Pastki nuqta y=0. */
+function produceItem(name, col, rnd, lo = false) {
+  const n = name.toLowerCase(); const g = []; let fr = 0.07; const seg = 7;
+  if (lo) {
+    const long = /banan|bodring|sabzi/.test(n); const rr0 = n.includes('olma') ? 0.075 : n.includes('apelsin') ? 0.082 : n.includes('limon') || n.includes('piyoz') || n.includes('kartoshka') || n.includes('pomidor') ? 0.065 : n.includes('uzum') ? 0.07 : 0.05;
+    if (long) g.push(tx(paint(new THREE.CapsuleGeometry(0.03, 0.2, 1, 4), jit(col, rnd)), 0, 0.03, 0, 0, 0, Math.PI / 2));
+    else g.push(paint(new THREE.SphereGeometry(rr0, 5, 3).translate(0, rr0, 0), jit(col, rnd)));
+    return { geos: g, fr: long ? 0.05 : rr0 };
+  }
+  const green = '#4f8f2b'; const brown = '#6b4a2a';
+  if (n.includes('olma')) {
+    const r = 0.075; fr = r;
+    g.push(lathe([[0, 0.0], [0.5, 0.02], [0.9, 0.28], [1, 0.62], [0.88, 1.0], [0.5, 1.2], [0.16, 1.12], [0, 1.0]].map(([a, b]) => [a * r, b * r * 1.0]), seg, jit(col, rnd)));
+    if (!lo) { g.push(tx(paint(new THREE.CylinderGeometry(0.004, 0.004, 0.03, 4), brown), 0, r * 1.15, 0)); g.push(tx(paint(new THREE.SphereGeometry(0.014, 5, 3).scale(1.6, 0.3, 0.8), green), 0.014, r * 1.2, 0, 0, 0, 0.4)); }
+  } else if (n.includes('apelsin')) {
+    const r = 0.082; fr = r; g.push(paint(new THREE.SphereGeometry(r, seg, Math.max(4, seg - 2)).scale(1, 0.92, 1).translate(0, r * 0.92, 0), jit(col, rnd)));
+    if (!lo) g.push(tx(paint(new THREE.SphereGeometry(0.012, 4, 3), green), 0, r * 1.84, 0));
+  } else if (n.includes('limon')) {
+    const r = 0.06; fr = r; g.push(paint(new THREE.SphereGeometry(r, seg, 6).scale(1.35, 1, 1).translate(0, r, 0), jit(col, rnd)));
+    if (!lo) { g.push(tx(paint(new THREE.SphereGeometry(0.014, 4, 3), '#d9c200'), r * 1.35, r, 0)); g.push(tx(paint(new THREE.SphereGeometry(0.014, 4, 3), '#d9c200'), -r * 1.35, r, 0)); }
+  } else if (n.includes('pomidor')) {
+    const r = 0.07; fr = r; g.push(paint(new THREE.SphereGeometry(r, seg, 6).scale(1.05, 0.82, 1.05).translate(0, r * 0.82, 0), jit(col, rnd)));
+    if (!lo) g.push(tx(paint(new THREE.ConeGeometry(0.03, 0.018, 5), green), 0, r * 1.62, 0));
+  } else if (n.includes('banan')) {
+    fr = 0.12;
+    for (let i = 0; i < 5; i++) {
+      const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.05 + i * 0.002, 0.07, 0), new THREE.Vector3(0.04, 0.16, 0.0), new THREE.Vector3(-0.03, 0.21, 0)]);
+      const t = new THREE.TubeGeometry(curve, 6, 0.024, 5, false);
+      g.push(tx(paint(t, jit(col, rnd, 0.03)), (i - 2) * 0.022, 0.02 + i * 0.002, (i - 2) * 0.03, 0, (i - 2) * 0.22, 1.3));
+      g.push(tx(paint(new THREE.SphereGeometry(0.012, 4, 3), brown), (i - 2) * 0.022 - 0.0, 0.0, (i - 2) * 0.03));
+    }
+  } else if (n.includes('bodring')) {
+    fr = 0.05; g.push(tx(paint(new THREE.CapsuleGeometry(0.028, 0.2, 3, 7), jit(col, rnd)), 0, 0.03, 0, 0, 0, Math.PI / 2 + (rnd() - 0.5) * 0.3));
+  } else if (n.includes('sabzi')) {
+    fr = 0.05; g.push(tx(paint(new THREE.ConeGeometry(0.028, 0.24, 7), jit(col, rnd)), 0, 0.03, 0, 0, 0, Math.PI / 2 + (rnd() - 0.5) * 0.3));
+    if (!lo) g.push(tx(paint(new THREE.ConeGeometry(0.018, 0.05, 4), green), -0.13, 0.03, 0, 0, 0, Math.PI / 2));
+  } else if (n.includes('kartoshka')) {
+    const r = 0.06; fr = r; g.push(tx(paint(new THREE.SphereGeometry(r, seg, 5), jit(col, rnd)), 0, r * 0.8, 0, rnd() * 3, rnd() * 3, 0).scale(1.3, 0.85, 1));
+  } else if (n.includes('piyoz')) {
+    const r = 0.06; fr = r; g.push(lathe([[0, 0], [0.7, 0.05], [1, 0.45], [0.8, 0.9], [0.3, 1.25], [0.05, 1.5], [0, 1.5]].map(([a, b]) => [a * r, b * r]), seg, jit(col, rnd)));
+  } else if (n.includes('uzum')) {
+    fr = 0.08; const cl = jit(col, rnd, 0.04);
+    for (let i = 0; i < 12; i++) { const a2 = rnd() * 6.28; const rad = Math.sqrt(rnd()) * 0.055; g.push(tx(paint(new THREE.SphereGeometry(0.022, 5, 4), cl), Math.cos(a2) * rad, 0.022 + (0.055 - rad) * 0.9 + rnd() * 0.02, Math.sin(a2) * rad)); }
+  } else {
+    fr = 0.07; g.push(paint(new THREE.SphereGeometry(0.07, seg, 6).translate(0, 0.07, 0), jit(col, rnd)));
+  }
+  return { geos: g, fr };
+}
+
+/** Meva-sabzavot qutisi: yog'och quti + to'p-to'p qilib yig'ilgan haqiqiy shakldagi mahsulotlar */
 export function createProduceBin(p, w = 1.4, d = 0.95) {
-  const g = new THREE.Group();
-  const geos = [];
+  const g = new THREE.Group(); const geos = [];
   const wood = '#b98b55'; const dark = '#8a6234';
   geos.push(box(w, 0.06, d, 0, 0.03, 0, dark));
-  geos.push(box(w, 0.3, 0.05, 0, 0.18, d / 2 - 0.025, wood));       // old
-  geos.push(box(w, 0.42, 0.05, 0, 0.24, -d / 2 + 0.025, wood));     // orqa
-  geos.push(box(0.05, 0.36, d, -w / 2 + 0.025, 0.2, 0, wood));
-  geos.push(box(0.05, 0.36, d, w / 2 - 0.025, 0.2, 0, wood));
-  const fruits = []; const col = new THREE.Color(p.color || '#e63946');
-  const kind = p.kind || 'round';
-  const rnd = mulberry(hash(p.id));
-  const nx = kind === 'small' ? 11 : 7; const nz = kind === 'small' ? 7 : 4;
-  const r = kind === 'small' ? 0.062 : kind === 'long' ? 0.055 : 0.1;
-  for (let layer = 0; layer < 2; layer++) {
-    for (let ix = 0; ix < nx; ix++) {
-      for (let iz = 0; iz < nz; iz++) {
-        const x = (ix - (nx - 1) / 2) * ((w - 0.2) / (nx - 1)) + (rnd() - 0.5) * 0.05;
-        const z = (iz - (nz - 1) / 2) * ((d - 0.25) / (nz - 1)) + (rnd() - 0.5) * 0.05;
-        const y = 0.2 + layer * r * 1.5 + (1 - Math.abs(z) / (d / 2)) * 0.05;
-        let geo;
-        if (kind === 'long') geo = new THREE.CapsuleGeometry(r, 0.2, 4, 8).rotateZ(Math.PI / 2 + (rnd() - 0.5) * 0.5);
-        else geo = new THREE.SphereGeometry(r * (0.92 + rnd() * 0.16), 10, 8);
-        geo.translate(x, y, z);
-        const c = col.clone().offsetHSL((rnd() - 0.5) * 0.02, 0, (rnd() - 0.5) * 0.1);
-        paint(geo, '#' + c.getHexString());
-        fruits.push(geo);
-      }
+  geos.push(box(w, 0.22, 0.04, 0, 0.17, d / 2 - 0.02, wood)); geos.push(box(w, 0.4, 0.04, 0, 0.26, -d / 2 + 0.02, wood));
+  geos.push(box(0.04, 0.3, d, -w / 2 + 0.02, 0.2, 0, wood)); geos.push(box(0.04, 0.3, d, w / 2 - 0.02, 0.2, 0, wood));
+  for (const sz of [-0.2, 0.2]) geos.push(box(w - 0.08, 0.012, 0.012, 0, 0.17, d / 2 + 0.001 + sz * 0, mix(wood, '#000000', 0.15)));
+  geos.push(box(w - 0.08, 0.2, d - 0.08, 0, 0.14, 0, '#6b8f3a'));
+  const rnd = mulberry(hash(p.id)); const col = p.color || '#e63946';
+  const probe = produceItem(p.name, col, rnd); const fr = probe.fr; probe.geos.forEach((x) => x.dispose());
+  const long = /banan|bodring|sabzi/i.test(p.name);
+  const stepX = long ? 0.22 : fr * 2.2; const stepZ = long ? 0.11 : fr * 2.2;
+  const layers = long ? 3 : 3;
+  for (let layer = 0; layer < layers; layer++) {
+    const shrink = layer * (long ? 0.12 : fr * 1.1);
+    const nx = Math.max(1, Math.floor((w - 0.12 - shrink * 2) / stepX)); const nz = Math.max(1, Math.floor((d - 0.12 - shrink * 1.6) / stepZ));
+    const y0 = 0.22 + layer * (long ? 0.045 : fr * 1.35);
+    for (let ix = 0; ix < nx; ix++) for (let iz = 0; iz < nz; iz++) {
+      const x = (ix - (nx - 1) / 2) * stepX + (rnd() - 0.5) * 0.02; const z = (iz - (nz - 1) / 2) * stepZ - (layer * 0.02) + (rnd() - 0.5) * 0.02;
+      const it = produceItem(p.name, col, rnd, layer < layers - 1);
+      const grp = mergeGeometries(it.geos, false); it.geos.forEach((x2) => x2.dispose());
+      tx(grp, x, y0 - 0.02, z, 0, rnd() * 6.28, 0); geos.push(grp);
     }
   }
-  const body = mergeGeometries([...geos, ...fruits], false);
-  geos.concat(fruits).forEach((x) => x.dispose());
-  g.add(new THREE.Mesh(body, bodyMat));
-  // tik etiketka (orqada, biroz egilgan)
-  const lab = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.46 * 352 / 256), labelMaterial(p));
-  lab.position.set(0, 0.86, -d / 2 + 0.02); lab.rotation.x = -0.18;
-  g.add(lab);
+  const body = mergeGeometries(geos, false); geos.forEach((x) => x.dispose());
+  const bm = new THREE.Mesh(body, bodyMat); bm.userData.merge = true; g.add(bm);
+  const lg = new THREE.PlaneGeometry(0.46, 0.46 * 352 / 256); const lab = new THREE.Mesh(lg, atlasLabel(lg, p)); lab.userData.merge = true;
+  lab.position.set(0, 0.92, -d / 2 + 0.02); lab.rotation.x = -0.18; g.add(lab);
   g.userData = { height: 1.2, depth: d };
   return g;
+}
+
+/** Olib olingan meva-sabzavot: bir hovuch */
+function produceHandful(p) {
+  const rnd = mulberry(hash(p.id) + 7); const geos = []; const long = /banan|bodring|sabzi/i.test(p.name);
+  const pos = long ? [[0, 0], [0.05, 0.03], [-0.05, 0.03]] : [[0, 0], [0.14, 0.03], [-0.07, 0.12], [0.07, -0.1]];
+  pos.forEach(([x, z], i) => { const it = produceItem(p.name, p.color, rnd); const gg = mergeGeometries(it.geos, false); it.geos.forEach((q) => q.dispose()); tx(gg, x, long ? i * 0.025 : 0, z, 0, rnd() * 6, 0); geos.push(gg); });
+  const body = mergeGeometries(geos, false); geos.forEach((q) => q.dispose());
+  const g = new THREE.Group(); g.add(new THREE.Mesh(body, bodyMat)); g.scale.setScalar(1.5); return g;
 }
 
 function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 function mulberry(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 export function resetCaches() {
+  labelAtlas.dispose(); tagAtlas.dispose();
   texCache.forEach((t) => t.dispose()); texCache.clear();
   labelMats.forEach((m) => m.dispose()); labelMats.clear();
   tagMats.forEach((m) => m.dispose()); tagMats.clear();

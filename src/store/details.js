@@ -77,7 +77,8 @@ export function buildBakery({ root, batch, colliders, animated, fxM, unitGroup, 
   batch.box(M, 1.2, 0.7, 0.05, 0, 0.8, 1.55, '#1a1412');
   const fire = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.62), new THREE.MeshBasicMaterial({ color: '#ff7a1a' })); fire.position.set(0, 0.78, 1.6); g.add(fire);
   const fire2 = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.4), new THREE.MeshBasicMaterial({ color: '#ffd24a', transparent: true, opacity: 0.8 })); fire2.position.set(0, 0.7, 1.61); g.add(fire2);
-  const light = new THREE.PointLight('#ff8a3d', 6, 7, 1.6); light.position.set(0, 1.0, 2.1); g.add(light);
+  const light = { intensity: 6 };
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.6), new THREE.MeshBasicMaterial({ color: '#ff7a1a', transparent: true, opacity: 0.0, depthWrite: false, blending: THREE.AdditiveBlending })); glow.position.set(0, 0.8, 1.7); g.add(glow);
   // yozuv
   const sg = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.6), new THREE.MeshBasicMaterial({ map: textSignTexture('NONVOYXONA', accent, '#ffffff', 640, 150, 'Issiq non har kuni') })); sg.position.set(0, 2.5, 1.51); g.add(sg);
   // stol va vitrina
@@ -98,8 +99,6 @@ export function buildBakery({ root, batch, colliders, animated, fxM, unitGroup, 
   // novvoy
   const baker = createAvatar({ skin: SKINS[1], shirt: '#ffffff', hair: HAIRS[0], style: 'cap', pants: '#374151' });
   baker.work = 'knead'; baker.group.position.set(x + 0.2, 0, z + 2.45); baker.group.rotation.y = Math.PI; root.add(baker.group);
-  const baker2 = createAvatar({ skin: SKINS[2], shirt: '#ffffff', hair: HAIRS[1], style: 'cap', pants: '#374151' });
-  baker2.work = 'peel'; baker2.group.position.set(x - 0.4, 0, z + 2.0); baker2.group.rotation.y = 0; root.add(baker2.group);
   // bug'
   const puffTex = canvasTex(64, 64, (c) => { const gr = c.createRadialGradient(32, 32, 2, 32, 32, 30); gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, 64, 64); }).tex;
   const puffs = []; const mkPuff = (px, py, pz, i) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex, transparent: true, depthWrite: false, opacity: 0 })); root.add(s); puffs.push({ s, px, py, pz, ph: i / 7 }); };
@@ -108,8 +107,8 @@ export function buildBakery({ root, batch, colliders, animated, fxM, unitGroup, 
   let t = 0;
   animated.push({
     update: (dt) => {
-      t += dt; baker.update(dt, 0); baker2.update(dt, 0);
-      const f = 0.85 + Math.sin(t * 17) * 0.06 + Math.sin(t * 7.3) * 0.06; light.intensity = 6 * f; fire.material.color.setRGB(1, 0.42 + Math.sin(t * 9) * 0.06, 0.1); fire2.scale.set(0.9 + Math.sin(t * 11) * 0.1, 0.9 + Math.sin(t * 13) * 0.15, 1);
+      t += dt; baker.update(dt, 0);
+      const f = 0.85 + Math.sin(t * 17) * 0.06 + Math.sin(t * 7.3) * 0.06; light.intensity = 6 * f; glow.material.opacity = 0.18 * f; fire.material.color.setRGB(1, 0.42 + Math.sin(t * 9) * 0.06, 0.1); fire2.scale.set(0.9 + Math.sin(t * 11) * 0.1, 0.9 + Math.sin(t * 13) * 0.15, 1);
       for (const p of puffs) { const u = (t * 0.18 + p.ph) % 1; p.s.position.set(p.px + Math.sin(u * 7 + p.ph * 9) * 0.1, p.py + u * (p.py > 2 ? 1.2 : 0.7), p.pz); p.s.scale.setScalar(0.3 + u * 0.7); p.s.material.opacity = Math.sin(u * Math.PI) * (p.py > 2 ? 0.0 : 0.35); }
     },
   });

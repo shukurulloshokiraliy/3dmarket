@@ -65,3 +65,7 @@ Haqiqiy to'lov (Click/Payme merchant API — Supabase Edge Function), kuryer ilo
 - Do'konga inson ko'zi bilan kirasiz: **WASD** yurish, **Shift** yugurish, **sichqoncha** qarash, **chap tugma / E** — mahsulotni qo'l bilan olib savatga solish (animatsiya bilan), **F / o'ng tugma** — batafsil, **C** — savat, **Esc** — kursorni bo'shatish.
 - Telefonda: chap joystick — yurish, ekranni surish — qarash, mahsulotga tegish — savatga solish.
 - Meta Quest: brauzerda sahifani ochsangiz (HTTPS, masalan Vercel), pastda "Enter VR" tugmasi chiqadi. Chap stick — yurish, o'ng stick — burilish, trigger — mahsulot olish. Bu rejim beta: garniturada hali sinab ko'rilmagan.
+
+## Tezlik
+
+Do'kon ixcham (30x24 m), soyalar o'chirilgan, javon mahsulotlari va etiketkalar atlasga birlashtirilgan, ekran aniqligi FPS ga qarab o'zi sozlanadi. Kassa bitta, NPC xaridorlar yo'q.

@@ -3,12 +3,12 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { CATEGORIES, CAT } from '../shared/categories.js';
 import { CONFIG } from '../shared/config.js';
 import { createSlot, createTag, createProduceBin, textSignTexture, paint } from './productMesh.js';
-import { createAvatar, SKINS, SHIRTS, HAIRS } from './avatar.js';
+import { createAvatar, SKINS, HAIRS } from './avatar.js';
 import { createCartModel } from './cart3d.js';
 import { buildKassa, buildBakery, buildSlidingDoors } from './details.js';
 
-export const BOUNDS = { minX: -21.2, maxX: 21.2, minZ: -16.3, maxZ: 16.8 };
-const W = 44, D = 34;
+export const BOUNDS = { minX: -14.3, maxX: 14.3, minZ: -11.3, maxZ: 11.8 };
+const W = 30, D = 24;
 const Y = new THREE.Vector3(0, 1, 0);
 const ONE = new THREE.Vector3(1, 1, 1);
 const fxM = (x, z, rotY = 0) => new THREE.Matrix4().compose(new THREE.Vector3(x, 0, z), new THREE.Quaternion().setFromAxisAngle(Y, rotY), ONE);
@@ -126,7 +126,7 @@ export function buildWorld(products, { brand = CONFIG.brandColor } = {}) {
       batch.box(M, len, 0.07, 0.03, 0, y + 0.03, depth - 0.01, accent);
     }
     if (glass) {
-      const n = Math.max(1, Math.round(len / 1.5)); const dw = len / n;
+      const n = Math.max(1, Math.round(len / 2.1)); const dw = len / n;
       batch.box(M, len, 0.06, 0.06, 0, H - 0.02, depth + 0.07, '#c5d3de'); batch.box(M, len, 0.06, 0.06, 0, 0.14, depth + 0.07, '#c5d3de');
       for (let i = 0; i < n; i++) {
         const pivot = new THREE.Group(); pivot.position.set(-len / 2 + i * dw, 0, depth + 0.07); g.add(pivot);
@@ -181,19 +181,18 @@ export function buildWorld(products, { brand = CONFIG.brandColor } = {}) {
 
   /* ---------------- fixtures ---------------- */
   // Chap devor: ichimliklar muzlatgichlari (+x ga qaragan)
-  wallFixture('drinks', -W / 2 + 0.05, 0.5, Math.PI / 2, 18, { glass: true });
+  wallFixture('drinks', -W / 2 + 0.05, -1, Math.PI / 2, 15, { glass: true });
   // Orqa devor: dairy muzlatgichlar, bakery javon
-  wallFixture('dairy', 2, -D / 2 + 0.05, 0, 14, { glass: true });
-  wallFixture('bakery', 15.6, -D / 2 + 0.05, 0, 11.4);
+  wallFixture('dairy', -2, -D / 2 + 0.05, 0, 9, { glass: true });
+  wallFixture('bakery', 6.2, -D / 2 + 0.05, 0, 6);
   // O'ng devor
-  wallFixture('household', W / 2 - 0.05, 3.5, -Math.PI / 2, 12);
+  wallFixture('household', W / 2 - 0.05, -1, -Math.PI / 2, 11);
   // Markaziy gondolalar
-  gondola(-6, -5.8, 18, 'grocery', 'snacks');
-  gondola(-6, 0.4, 18, 'snacks', 'household');
+  gondola(1, -5.6, 11, 'grocery', 'snacks');
 
   /* ---------------- go'sht vitrinasi ---------------- */
   {
-    const len = 9.2; const M = fxM(-14, -15.4, 0); const g = unitGroup(M); const list = byCat.meat || [];
+    const len = 7; const M = fxM(-10.5, -10.8, 0); const g = unitGroup(M); const list = byCat.meat || [];
     batch.box(M, len, 0.95, 1.3, 0, 0.475, 0.65, '#f6f7f8');
     batch.box(M, len + 0.06, 0.06, 1.36, 0, 0.97, 0.65, CAT.meat.color);
     batch.box(M, len, 0.04, 1.2, 0, 0.99, 0.62, '#e9eef2');
@@ -213,15 +212,12 @@ export function buildWorld(products, { brand = CONFIG.brandColor } = {}) {
     }
     addCollider(M, -len / 2, len / 2, -0.4, 1.5, CAT.meat.color, CAT.meat.name);
     const gs = unitGroup(M); sign(gs, 'meat', 0, 3.55, 5.2, 0.95); gs.children[0].position.z = -1.55;
-    const butcher = createAvatar({ skin: SKINS[1], shirt: '#ffffff', hair: HAIRS[1], style: 'cap', pants: '#3b3b3b' });
-    butcher.group.position.set(-14 + 1.6, 0, -15.4 - 0.7); butcher.group.rotation.y = 0; root.add(butcher.group);
-    animated.push({ update: (dt, t) => { butcher.wave = Math.sin(t * 0.5) > 0.9 ? 0.2 : butcher.wave; butcher.update(dt, 0); } });
   }
 
   /* ---------------- meva-sabzavot oroli ---------------- */
   {
-    const len = 7.5; const M = fxM(14.8, -8.6, 0); const g = unitGroup(M); const list = byCat.produce || [];
-    const nb = Math.floor(len / 1.5); const bw = len / nb;
+    const len = 9; const M = fxM(-4, 1.6, 0); const g = unitGroup(M); const list = byCat.produce || [];
+    const nb = Math.floor(len / 1.8); const bw = len / nb;
     for (const [side, rot] of [[0, 0], [1, Math.PI]]) {
       const Ms = sub(M, 0, 0, rot);
       batch.box(Ms, len, 0.5, 1.02, 0, 0.25, 0.51, '#efe7d6');
@@ -243,7 +239,7 @@ export function buildWorld(products, { brand = CONFIG.brandColor } = {}) {
 
   /* ---------------- muzlatgich oroli ---------------- */
   {
-    const len = 7.0; const M = fxM(14.8, 0.6, 0); const g = unitGroup(M); const list = byCat.frozen || [];
+    const len = 6.0; const M = fxM(8.6, 1.4, 0); const g = unitGroup(M); const list = byCat.frozen || [];
     batch.box(M, len, 0.82, 1.2, 0, 0.41, 0.6, '#f3f6f8');
     batch.box(M, len + 0.05, 0.08, 1.26, 0, 0.86, 0.6, CAT.frozen.color);
     batch.box(M, len - 0.12, 0.02, 1.06, 0, 0.84, 0.6, '#cfe9f5');
@@ -266,8 +262,8 @@ export function buildWorld(products, { brand = CONFIG.brandColor } = {}) {
 
   /* ---------------- kassalar ---------------- */
   const cashierPos = [];
-  for (let i = 0; i < 3; i++) {
-    const x = 8.6 + i * 5.4; const z = 11.2; const M = fxM(x, z, 0); const g = unitGroup(M);
+  for (let i = 0; i < 1; i++) {
+    const x = 7; const z = 8; const M = fxM(x, z, 0); const g = unitGroup(M);
     batch.box(M, 3.0, 0.95, 1.1, 0, 0.475, 0, '#f4f4f6');
     batch.box(M, 3.04, 0.07, 1.14, 0, 0.96, 0, brand);
     batch.box(M, 1.9, 0.04, 0.82, -0.5, 1.0, 0, '#2b2f36');
@@ -294,24 +290,24 @@ export function buildWorld(products, { brand = CONFIG.brandColor } = {}) {
 
   /* ---------------- kirish va bezaklar ---------------- */
   {
-    const M = fxM(-14, D / 2 - 0.1, 0); const g = unitGroup(M);
+    const M = fxM(-8, D / 2 - 0.1, 0); const g = unitGroup(M);
     for (const sx of [-2.4, 2.4]) batch.box(M, 0.25, 3.4, 0.25, sx, 1.7, 0, brand);
     batch.box(M, 5.05, 0.5, 0.3, 0, 3.45, 0, brand);
     const s = planeSign(textSignTexture('KIRISH', '#ffffff', brand, 512, 128, 'Xush kelibsiz!'), 4.2, 1.05); s.position.set(0, 3.45, 0.2); g.add(s);
     const mat = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 2.2), new THREE.MeshStandardMaterial({ color: '#3b4252', roughness: 1 })); mat.rotation.x = -Math.PI / 2; mat.position.set(0, 0.02, -1.2); g.add(mat);
-    buildSlidingDoors({ g, animated, getPlayer: () => lastCam, doorX: -14, doorZ: D / 2 - 0.1, glassMat });
+    buildSlidingDoors({ g, animated, getPlayer: () => lastCam, doorX: -8, doorZ: D / 2 - 0.1, glassMat });
   }
   // savat to'plami
   {
-    const M = fxM(-19.3, 14.6, 0);
+    const M = fxM(-13.3, 10.4, 0);
     for (let i = 0; i < 5; i++) {
       const c = createCartModel({ withItems: false, accent: brand });
-      c.group.position.set(-19.3 + i * 0.12, 0, 14.0 + i * 0.55); c.group.rotation.y = Math.PI / 2; c.group.scale.setScalar(0.95); root.add(c.group);
+      c.group.position.set(-13.3 + i * 0.12, 0, 9.8 + i * 0.55); c.group.rotation.y = Math.PI / 2; c.group.scale.setScalar(0.95); root.add(c.group);
     }
     addCollider(M, -0.8, 1.2, -1.2, 2.2, '#9aa5b1', 'Savatlar');
   }
   // o'simliklar
-  for (const [px, pz] of [[-20.4, 15.4], [20.4, 15.4], [-3, 15.6], [3.5, 15.6]]) {
+  for (const [px, pz] of [[-14.2, 11.2], [14.2, 11.2], [-3, 11.2], [3.5, 11.2]]) {
     const M = fxM(px, pz, 0);
     batch.cyl(M, 0.4, 0.55, 0, 0.275, 0, '#c2623f'); batch.sphere(M, 0.62, 0, 1.15, 0, '#3f9e5a'); batch.sphere(M, 0.42, 0.3, 1.55, 0.1, '#52b06b');
     addCollider(M, -0.45, 0.45, -0.45, 0.45, '#3f9e5a', '');
@@ -323,44 +319,40 @@ export function buildWorld(products, { brand = CONFIG.brandColor } = {}) {
     const ID = new THREE.Matrix4(); const top = new Batch();
     const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.8, D + 0.8), new THREE.MeshStandardMaterial({ color: '#f4f3ef', roughness: 0.95 }));
     ceil.rotation.x = Math.PI / 2; ceil.position.y = 5; root.add(ceil);
-    for (let z = -14; z <= 14; z += 7) top.box(ID, W, 0.22, 0.35, 0, 4.88, z, '#dcdcd6');
-    for (let x = -18; x <= 18; x += 9) top.box(ID, 0.3, 0.2, D, x, 4.9, 0, '#e4e4de');
-    const pts = []; for (let x = -18; x <= 18; x += 6) for (let z = -13; z <= 13; z += 6.5) pts.push([x, z]);
+    for (let z = -8; z <= 8; z += 8) top.box(ID, W, 0.22, 0.35, 0, 4.88, z, '#dcdcd6');
+    for (let x = -10; x <= 10; x += 10) top.box(ID, 0.3, 0.2, D, x, 4.9, 0, '#e4e4de');
+    const pts = []; for (let x = -12; x <= 12; x += 6) for (let z = -9; z <= 9; z += 6) pts.push([x, z]);
     const inst = new THREE.InstancedMesh(new THREE.BoxGeometry(1.4, 0.06, 2.6), new THREE.MeshBasicMaterial({ color: '#fff8ec' }), pts.length);
     const m4 = new THREE.Matrix4(); pts.forEach(([x, z], i) => { m4.makeTranslation(x, 4.93, z); inst.setMatrixAt(i, m4); }); root.add(inst);
     // old devor (vitrina) + shisha
-    for (const [x0, x1] of [[-22.4, -16.4], [-11.6, 22.4]]) {
+    for (const [x0, x1] of [[-15.4, -10.4], [-5.6, 15.4]]) {
       const w = x1 - x0, mid = (x0 + x1) / 2;
       batch.box(ID, w, 1.0, 0.4, mid, 0.5, D / 2 + 0.2, '#d9d2c3'); batch.box(ID, w, 0.8, 0.4, mid, 4.6, D / 2 + 0.2, brand);
       const gl = new THREE.Mesh(new THREE.PlaneGeometry(w, 3.2), glassMat); gl.position.set(mid, 2.6, D / 2 + 0.2); root.add(gl);
     }
-    batch.box(ID, 4.8, 0.8, 0.4, -14, 4.6, D / 2 + 0.2, brand);
-    for (const x of [-22, -16.4, -11.6, -4, 4, 12, 18.5, 22]) batch.box(ID, 0.5, 5, 0.5, x, 2.5, D / 2 + 0.2, '#e8e4da');
+    batch.box(ID, 4.8, 0.8, 0.4, -8, 4.6, D / 2 + 0.2, brand);
+    for (const x of [-15, -10.4, -5.6, 2, 8, 14.8]) batch.box(ID, 0.5, 5, 0.5, x, 2.5, D / 2 + 0.2, '#e8e4da');
     // tashqi binolar (chuqurlik uchun)
     const cols = ['#c9d6e2', '#e3d5c4', '#d4dccb', '#dcc9d6', '#cfd8dc'];
     for (let i = -9; i <= 9; i++) { const h = 9 + ((i * 37) % 11 + 11) % 11 * 1.4; top.box(ID, 17, h, 10, i * 21, h / 2, 52, cols[(i + 9) % cols.length]); }
     const tm = top.mesh(); tm.castShadow = false; tm.receiveShadow = false; root.add(tm);
   }
 
-  buildBakery({ root, batch, colliders, animated, fxM, unitGroup, x: -7.2, z: -16.9, brand });
+  buildBakery({ root, batch, colliders, animated, fxM, unitGroup, x: 11.7, z: -11.9, brand });
 
   const solid = batch.mesh(); root.add(solid);
 
   /* ---------------- yoritgichlar ---------------- */
   root.add(new THREE.HemisphereLight('#ffffff', '#b9c4cf', 0.9));
   const sun = new THREE.DirectionalLight('#fff6e8', 1.25);
-  sun.position.set(-16, 30, 22); sun.castShadow = true;
+  sun.position.set(-16, 30, 22); sun.castShadow = false;
   sun.shadow.mapSize.set(2048, 2048); const sc = sun.shadow.camera; sc.left = -30; sc.right = 30; sc.top = 26; sc.bottom = -26; sc.near = 5; sc.far = 90; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04;
   root.add(sun, sun.target);
 
   /* ---------------- NPC xaridorlar ---------------- */
-  const N = { a: [-18, -11], b: [6.8, -11], c: [19.4, -11], d: [-18, -2.9], e: [6.8, -2.9], f: [-18, 6], g: [6.8, 6], h: [19.4, 6] };
-  const edges = { a: ['b', 'd'], b: ['a', 'c', 'e'], c: ['b', 'h'], d: ['a', 'e', 'f'], e: ['b', 'd', 'g'], f: ['d', 'g'], g: ['e', 'f', 'h'], h: ['c', 'g'] };
   const npcs = [];
-  const keys = Object.keys(N);
-  // yo'l topish grafi (avto-yurish uchun): NPC tugunlari + old tomondagi yo'lak
-  const PN = { ...N, q1: [-18, 13.4], q2: [5.2, 13.4], q3: [11.3, 13.4], q4: [16.7, 13.4], q5: [20.2, 13.4], q0: [-14, 13.4] };
-  const PE = { a: ['b', 'd'], b: ['a', 'c', 'e'], c: ['b', 'h'], d: ['a', 'e', 'f'], e: ['b', 'd', 'g'], f: ['d', 'g', 'q1'], g: ['e', 'f', 'h', 'q2'], h: ['c', 'g', 'q5'], q1: ['f', 'q0'], q0: ['q1', 'q2'], q2: ['q0', 'g', 'q3'], q3: ['q2', 'q4'], q4: ['q3', 'q5'], q5: ['q4', 'h'] };
+  const PN = { a: [-12.5, -7.8], b: [-3, -7.8], c: [5, -7.8], e: [12.3, -7.8], d: [-12.5, -2.2], f: [-3, -2.2], g: [5.8, -2.2], h: [12.3, -2.2], i: [-12.5, 5], m: [-8, 5], j: [-3, 5], k: [3.8, 5], l: [12.3, 5], s: [3.8, 10], q0: [-8, 9.8], q1: [7, 10] };
+  const PE = { a: ['b', 'd'], b: ['a', 'c', 'f'], c: ['b', 'e', 'g'], e: ['c', 'h'], d: ['a', 'f', 'i'], f: ['b', 'd', 'g', 'j'], g: ['c', 'f', 'h'], h: ['e', 'g', 'l'], i: ['d', 'm'], m: ['i', 'j', 'q0'], j: ['f', 'm', 'k'], k: ['j', 'l', 's'], l: ['h', 'k'], s: ['k', 'q0', 'q1'], q0: ['m', 's'], q1: ['s'] };
   const findPath = (from, to) => {
     const nearest = (x, z) => Object.keys(PN).reduce((b, k) => (Math.hypot(PN[k][0] - x, PN[k][1] - z) < Math.hypot(PN[b][0] - x, PN[b][1] - z) ? k : b));
     const a = nearest(from.x, from.z); const b = nearest(to.x, to.z);
@@ -375,28 +367,23 @@ export function buildWorld(products, { brand = CONFIG.brandColor } = {}) {
     }
     pts.push({ x: to.x, z: to.z }); return pts;
   };
-  for (let i = 0; i < 5; i++) {
-    const av = createAvatar({ skin: SKINS[i % SKINS.length], shirt: SHIRTS[(i * 3 + 1) % SHIRTS.length], hair: HAIRS[i % HAIRS.length], style: ['short', 'long', 'cap', 'short', 'long'][i], pants: ['#2f3a56', '#4b5563', '#1f2937', '#3f3f46', '#334155'][i] });
-    av.pushing = true;
-    const holder = new THREE.Group(); holder.add(av.group);
-    const cart = createCartModel({ accent: '#2563eb', withItems: false }); cart.group.position.set(0, 0, 1.15); holder.add(cart.group);
-    const start = keys[(i * 2) % keys.length]; holder.position.set(N[start][0], 0, N[start][1]);
-    root.add(holder);
-    npcs.push({ holder, av, at: start, to: null, wait: Math.random() * 3, speed: 1.3 + Math.random() * 0.4 });
+  /* ---------------- bir xil materialli statik meshlarni birlashtirish (draw call kamaytirish) ---------------- */
+  {
+    root.updateMatrixWorld(true);
+    const groups = new Map(); const tp = new THREE.Vector3();
+    root.traverse((o) => {
+      if (!o.isMesh || !o.userData.merge) return;
+      o.getWorldPosition(tp); const k = `${o.material.uuid}|${Math.floor(tp.x / 10)}|${Math.floor(tp.z / 10)}`;
+      let gr = groups.get(k); if (!gr) groups.set(k, (gr = { mat: o.material, list: [] })); gr.list.push(o);
+    });
+    for (const { mat, list } of groups.values()) {
+      const geos = list.map((o) => o.geometry.clone().applyMatrix4(o.matrixWorld));
+      const merged = mergeGeometries(geos, false); geos.forEach((g2) => g2.dispose());
+      if (!merged) continue;
+      const m = new THREE.Mesh(merged, mat); root.add(m);
+      for (const o of list) { o.parent.remove(o); o.geometry.dispose(); }
+    }
   }
-  animated.push({
-    update: (dt) => {
-      for (const n of npcs) {
-        if (n.wait > 0) { n.wait -= dt; n.av.update(dt, 0); continue; }
-        if (!n.to) { const opts = edges[n.at]; n.to = opts[Math.floor(Math.random() * opts.length)]; }
-        const tx = N[n.to][0], tz = N[n.to][1]; const dx = tx - n.holder.position.x, dz = tz - n.holder.position.z; const dist = Math.hypot(dx, dz);
-        if (dist < 0.15) { n.at = n.to; n.to = null; n.wait = 1.5 + Math.random() * 4; continue; }
-        n.holder.position.x += (dx / dist) * n.speed * dt; n.holder.position.z += (dz / dist) * n.speed * dt;
-        const target = Math.atan2(dx, dz); let da = target - n.holder.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); n.holder.rotation.y += da * Math.min(1, dt * 4);
-        n.av.update(dt, n.speed * 1.6);
-      }
-    },
-  });
 
   /* ---------------- statik obyektlar uchun matritsani qotirish ---------------- */
   root.updateMatrixWorld(true);
