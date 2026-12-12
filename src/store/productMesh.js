@@ -36,7 +36,7 @@ function wrap(ctx, text, maxW, maxLines) {
 }
 function toTexture(canvas) {
   const t = new THREE.CanvasTexture(canvas);
-  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true;
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; t.needsUpdate = true;
   return t;
 }
 
@@ -45,8 +45,8 @@ export function labelTexture(p) {
   const k = cacheKey('label', p);
   if (texCache.has(k)) return texCache.get(k);
   const w = 256, h = 352;
-  const c = document.createElement('canvas'); c.width = w; c.height = h;
-  const ctx = c.getContext('2d');
+  const c = document.createElement('canvas'); c.width = w * 2; c.height = h * 2;
+  const ctx = c.getContext('2d'); ctx.scale(2, 2);
   const base = p.color || '#888888';
   const dark = lum(base) < 0.5;
   const fg = dark ? '#ffffff' : '#1c1c1c';
@@ -84,8 +84,8 @@ export function tagTexture(p) {
   const k = cacheKey('tag', p);
   if (texCache.has(k)) return texCache.get(k);
   const w = 320, h = 140;
-  const c = document.createElement('canvas'); c.width = w; c.height = h;
-  const ctx = c.getContext('2d');
+  const c = document.createElement('canvas'); c.width = w * 2; c.height = h * 2;
+  const ctx = c.getContext('2d'); ctx.scale(2, 2);
   rr(ctx, 2, 2, w - 4, h - 4, 14); ctx.fillStyle = '#ffffff'; ctx.fill();
   ctx.lineWidth = 4; ctx.strokeStyle = '#dddddd'; ctx.stroke();
   const cat = CAT[p.category];
@@ -120,11 +120,11 @@ export function textSignTexture(text, bg, fg = '#fff', w = 512, h = 128, sub = '
 
 
 /* ----------------------------------------------------------------- materials */
-export const bodyMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.05 });
+export const bodyMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0.04 });
 const labelMats = new Map();
 export function labelMaterial(p) {
   const k = cacheKey('lm', p);
-  if (!labelMats.has(k)) labelMats.set(k, new THREE.MeshStandardMaterial({ map: labelTexture(p), roughness: 0.5, alphaTest: 0.5 }));
+  if (!labelMats.has(k)) labelMats.set(k, new THREE.MeshStandardMaterial({ map: labelTexture(p), roughness: 0.38, alphaTest: 0.5 }));
   return labelMats.get(k);
 }
 const tagMats = new Map();
@@ -151,6 +151,7 @@ const labelPlane = (w, y, z, tilt = 0) => {
   if (tilt) g.rotateX(tilt);
   return g.translate(0, y, z);
 };
+const curvedLabel = (r, arcW, y) => { const h = arcW * (352 / 256); const th = arcW / r; return new THREE.CylinderGeometry(r, r, h, 24, 1, true, -th / 2, th).translate(0, y, 0); };
 const mix = (hex, other, t) => '#' + new THREE.Color(hex).lerp(new THREE.Color(other), t).getHexString();
 
 /** Bitta nusxa. Old tomoni +Z, pastki markazi y=0. */
@@ -164,13 +165,13 @@ function singleParts(p) {
       body.push(cyl(0.03, 0.062 * big, 0.07, 0, 0.275 * big, 0, mix(col, '#ffffff', 0.35)));
       body.push(cyl(0.03, 0.03, 0.05, 0, 0.335 * big, 0, mix(col, '#ffffff', 0.4)));
       body.push(cyl(0.036, 0.036, 0.035, 0, 0.375 * big, 0, '#f4f4f4'));
-      label = labelPlane(0.118 * big, 0.135 * big, 0.064 * big);
+      label = curvedLabel(0.064 * big, 0.118 * big, 0.135 * big);
       w = 0.14 * big; h = 0.4 * big; d = 0.14 * big; break;
     }
     case 'can': {
       body.push(cyl(0.045, 0.045, 0.14, 0, 0.07, 0, '#c9ced6'));
       body.push(cyl(0.04, 0.045, 0.012, 0, 0.146, 0, '#9aa1ab'));
-      label = labelPlane(0.082, 0.075, 0.0465);
+      label = curvedLabel(0.0465, 0.082, 0.075);
       w = 0.1; h = 0.155; d = 0.1; break;
     }
     case 'carton': {
@@ -183,13 +184,13 @@ function singleParts(p) {
     case 'jar': {
       body.push(cyl(0.05, 0.05, 0.11, 0, 0.055, 0, mix(col, '#ffffff', 0.5)));
       body.push(cyl(0.053, 0.053, 0.025, 0, 0.123, 0, '#2b2b2b'));
-      label = labelPlane(0.088, 0.062, 0.0505);
+      label = curvedLabel(0.0505, 0.078, 0.06);
       w = 0.11; h = 0.14; d = 0.11; break;
     }
     case 'tub': {
       body.push(cyl(0.066, 0.056, 0.12, 0, 0.06, 0, mix(col, '#ffffff', 0.6)));
       body.push(cyl(0.07, 0.07, 0.018, 0, 0.129, 0, '#ffffff'));
-      label = labelPlane(0.092, 0.065, 0.063);
+      label = curvedLabel(0.0625, 0.082, 0.062);
       w = 0.14; h = 0.14; d = 0.14; break;
     }
     case 'bag': {

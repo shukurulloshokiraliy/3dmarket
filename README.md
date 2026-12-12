@@ -58,3 +58,10 @@ supabase/schema.sql, seed.sql
 
 ## Keyingi qadamlar (sotuv uchun)
 Haqiqiy to'lov (Click/Payme merchant API — Supabase Edge Function), kuryer ilovasi, ko'p filial (`store_id`), mahsulot rasmlari, SMS xabarnoma.
+
+
+## Birinchi shaxs (VR-ga o'xshash) rejimi
+
+- Do'konga inson ko'zi bilan kirasiz: **WASD** yurish, **Shift** yugurish, **sichqoncha** qarash, **chap tugma / E** — mahsulotni qo'l bilan olib savatga solish (animatsiya bilan), **F / o'ng tugma** — batafsil, **C** — savat, **Esc** — kursorni bo'shatish.
+- Telefonda: chap joystick — yurish, ekranni surish — qarash, mahsulotga tegish — savatga solish.
+- Meta Quest: brauzerda sahifani ochsangiz (HTTPS, masalan Vercel), pastda "Enter VR" tugmasi chiqadi. Chap stick — yurish, o'ng stick — burilish, trigger — mahsulot olish. Bu rejim beta: garniturada hali sinab ko'rilmagan.

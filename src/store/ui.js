@@ -27,7 +27,10 @@ export function createUI({ cart, hooks }) {
     <div class="minimap"><canvas id="minimap" width="220" height="170"></canvas><div class="mm-title">Do'kon xaritasi</div></div>
     <div id="hint" class="hint"></div>
     <div id="tooltip" class="tooltip hidden"></div>
-    <div class="fab"><button id="btnKassa" class="btn primary">💳 Kassaga borish</button><button id="btnCamera" class="btn ghost">🎯 Kamerani tiklash</button></div>
+    <div class="fab"><button id="btnKassa" class="btn primary">💳 Kassaga borish</button></div>
+    <div class="cross" id="cross"><i></i></div>
+    <div id="target" class="target hidden"></div>
+    <div id="lockhint" class="lockhint hidden"><b>🖱 Davom etish uchun bosing</b><span>WASD — yurish · sichqoncha — qarash · chap tugma / E — savatga olish · F yoki o'ng tugma — batafsil · C — savat · Esc — kursorni chiqarish</span></div>
     <div id="joy" class="joy"><div class="knob"></div></div>
   </div>
   <aside id="cartPanel" class="cart-panel"></aside>
@@ -110,7 +113,7 @@ export function createUI({ cart, hooks }) {
           ${inCart() ? `<div class="note">Savatda: ${inCart()} ${esc(p.unit || 'dona')}</div>` : ''}
         </div>
       </div>`, { onClose: () => document.removeEventListener('keydown', onKey) });
-    const cv = $('canvas', s); try { cv.getContext('2d').drawImage(labelTexture(p).image, 0, 0); } catch {}
+    const cv = $('canvas', s); try { cv.getContext('2d').drawImage(labelTexture(p).image, 0, 0, 256, 352); } catch {}
     const upd = () => { const q = $('#q', s); if (q) q.textContent = qty; const a = $('#add', s); if (a) { a.disabled = max() <= 0; a.textContent = max() <= 0 ? 'Savatda maksimal miqdor' : `Savatga qo'shish · ${money(qty * p.price)}`; } };
     const add = () => { const q = Math.min(qty, max()); if (q > 0 && cart.add(p, q)) { sfx.add(); hooks.onAdd(p, q); closeModal(); } };
     s.addEventListener('click', (e) => {
@@ -309,42 +312,39 @@ export function createUI({ cart, hooks }) {
   }
   $('#btnOrders').addEventListener('click', openOrders);
   $('#btnKassa').addEventListener('click', () => { sfx.click(); hooks.walkToKassa(); });
-  $('#btnCamera').addEventListener('click', () => hooks.resetCamera());
   $('#btnSound').addEventListener('click', (e) => { sfx.enabled = !sfx.enabled; e.currentTarget.textContent = sfx.enabled ? '🔊' : '🔇'; });
 
-  /* ------------------------------------------------------------ intro: avatar yaratish */
-  function showIntro(look, onChange, onStart) {
-    const prof = getProfile(); const intro = $('#intro'); const state = { ...look, name: prof.name || '' };
-    const sw = (key, arr) => arr.map((c) => `<button class="sw ${state[key] === c ? 'on' : ''}" data-k="${key}" data-v="${c}" style="background:${c}"></button>`).join('');
+  /* ------------------------------------------------------------ intro */
+  function showIntro(onStart) {
+    const prof = getProfile(); const intro = $('#intro');
     intro.innerHTML = `<div class="intro-card">
       <div class="brand big"><span class="logo">🛒</span><b>${esc(CONFIG.storeName)}</b></div>
-      <h1>3D supermarketga xush kelibsiz</h1>
-      <p class="sub">Avatarni yarating, do'kon bo'ylab yuring, savatga mahsulot soling va kassada to'lang.</p>
-      <label>Ismingiz<input id="av-name" maxlength="14" placeholder="Masalan: Aziz" value="${esc(state.name)}" /></label>
-      <div class="grp"><span>Teri rangi</span><div>${sw('skin', SKINS)}</div></div>
-      <div class="grp"><span>Kiyim rangi</span><div>${sw('shirt', SHIRTS)}</div></div>
-      <div class="grp"><span>Soch rangi</span><div>${sw('hair', HAIRS)}</div></div>
-      <div class="grp"><span>Soch uslubi</span><div class="styles">${STYLES.map((s) => `<button class="st ${state.style === s.id ? 'on' : ''}" data-k="style" data-v="${s.id}">${s.name}</button>`).join('')}</div></div>
+      <h1>Do'konga o'z ko'zingiz bilan kiring</h1>
+      <p class="sub">Birinchi shaxs 3D supermarket: savatni itarib yuring, mahsulotni qo'lingiz bilan olib savatga soling, kassada to'lang.</p>
+      <label>Ismingiz<input id="av-name" maxlength="20" placeholder="Masalan: Aziz" value="${esc(prof.name || '')}" /></label>
       <button class="btn primary big" id="go">Do'konga kirish →</button>
-      <div class="keys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> yurish</span><span><kbd>Shift</kbd> yugurish</span><span>🖱 sudrab — kamera</span><span>👆 mahsulotga bosing</span></div>
+      <div class="keys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> yurish</span><span><kbd>Shift</kbd> yugurish</span><span>🖱 qarash</span><span><kbd>LMB</kbd>/<kbd>E</kbd> savatga olish</span><span><kbd>F</kbd> batafsil</span><span><kbd>C</kbd> savat</span><span><kbd>Esc</kbd> kursor</span></div>
+      <p class="demo-note vrnote hidden">🥽 Meta Quest brauzerida pastdagi <b>ENTER VR</b> tugmasi bilan VR rejimiga o'ting.</p>
       ${DEMO ? '<p class="demo-note">DEMO rejim: ma\'lumotlar brauzerda saqlanadi. CRM: <a href="./crm/" target="_blank">/crm</a> (parol: <b>demo</b>)</p>' : ''}
     </div>`;
     intro.classList.remove('hidden');
-    intro.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-k]'); if (!b) return; state[b.dataset.k] = b.dataset.v;
-      $$(`[data-k="${b.dataset.k}"]`, intro).forEach((x) => x.classList.toggle('on', x === b)); sfx.click(); onChange({ ...state });
-    });
-    $('#av-name', intro).addEventListener('input', (e) => { state.name = e.target.value; onChange({ ...state }, true); });
     $('#go', intro).addEventListener('click', () => {
-      const name = ($('#av-name', intro).value || '').trim() || 'Mehmon'; state.name = name;
-      saveProfile({ name, look: { skin: state.skin, shirt: state.shirt, hair: state.hair, style: state.style } });
-      intro.classList.add('hidden'); hud.classList.remove('hidden'); onStart({ ...state, name });
+      const name = ($('#av-name', intro).value || '').trim() || 'Mehmon'; saveProfile({ name });
+      intro.classList.add('hidden'); hud.classList.remove('hidden'); onStart({ name });
     });
   }
 
   return {
     hud, toast, openProduct, closeModal, openCart, closeCart, openCheckout, openTracking, showTooltip, hideTooltip, setHint, showIntro,
     minimapCanvas: $('#minimap'), joyEl: $('#joy'),
+    setTarget(p) {
+      const t = $('#target'); const c = $('#cross');
+      if (!p) { t.classList.add('hidden'); c.classList.remove('on'); return; }
+      c.classList.add('on'); t.classList.remove('hidden');
+      t.innerHTML = `<span class="e">${esc(p.emoji)}</span><div><b>${esc(p.name)}</b><small>${esc(CAT[p.category]?.name || '')}</small></div><strong>${p.stock > 0 ? money(p.price) : 'Tugagan'}</strong><em>${p.stock > 0 ? '<kbd>LMB</kbd> savatga · <kbd>F</kbd> batafsil' : 'Hozircha tugagan'}</em>`;
+    },
+    setLockHint(v) { $('#lockhint').classList.toggle('hidden', !v); },
+    showVrNote() { $('.vrnote')?.classList.remove('hidden'); },
     hideLoading() { $('#loading').classList.add('hide'); setTimeout(() => $('#loading').remove(), 600); },
     get modalOpen() { return !modalEl.classList.contains('hidden'); },
     get cartOpen() { return panel.classList.contains('open'); },

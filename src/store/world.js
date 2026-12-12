@@ -63,7 +63,7 @@ export function buildWorld(products, { brand = CONFIG.brandColor } = {}) {
   const ctx = { root, batch, colliders, hitboxes, byCat };
 
   /* ---------------- yer ---------------- */
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshStandardMaterial({ map: floorTexture(), roughness: 0.55 }));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshStandardMaterial({ map: floorTexture(), roughness: 0.2, metalness: 0.0, envMapIntensity: 1.1 }));
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; root.add(floor);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: '#cfdbe6', roughness: 1 }));
   ground.rotation.x = -Math.PI / 2; ground.position.y = -0.06; root.add(ground);
@@ -73,7 +73,7 @@ export function buildWorld(products, { brand = CONFIG.brandColor } = {}) {
   curb.position.set(0, 0.0, D / 2 + 0.25); root.add(curb);
 
   /* ---------------- devorlar (kamera orqada bo'lsa shaffoflashadi) ---------------- */
-  const wallMat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, transparent: true });
+  const wallMat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 });
   const mkWall = (w, h, d, x, y, z, nx, nz) => {
     const g = new THREE.Group(); const mats = [];
     const parts = [[w, h, d, 0, 0, 0, '#f7f1e6'], [nx ? 0.42 : w, 0.9, nz ? 0.42 : d, 0, -h / 2 + 0.45, 0, '#d9d2c3'], [nx ? 0.42 : w, 0.35, nz ? 0.42 : d, 0, h / 2 - 0.17, 0, brand]];
@@ -305,11 +305,36 @@ export function buildWorld(products, { brand = CONFIG.brandColor } = {}) {
     addCollider(M, -0.45, 0.45, -0.45, 0.45, '#3f9e5a', '');
   }
 
+
+  /* ---------------- shift, yoritgichlar, vitrina (birinchi shaxs uchun yopiq interyer) ---------------- */
+  {
+    const ID = new THREE.Matrix4(); const top = new Batch();
+    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.8, D + 0.8), new THREE.MeshStandardMaterial({ color: '#f4f3ef', roughness: 0.95 }));
+    ceil.rotation.x = Math.PI / 2; ceil.position.y = 5; root.add(ceil);
+    for (let z = -14; z <= 14; z += 7) top.box(ID, W, 0.22, 0.35, 0, 4.88, z, '#dcdcd6');
+    for (let x = -18; x <= 18; x += 9) top.box(ID, 0.3, 0.2, D, x, 4.9, 0, '#e4e4de');
+    const pts = []; for (let x = -18; x <= 18; x += 6) for (let z = -13; z <= 13; z += 6.5) pts.push([x, z]);
+    const inst = new THREE.InstancedMesh(new THREE.BoxGeometry(1.4, 0.06, 2.6), new THREE.MeshBasicMaterial({ color: '#fff8ec' }), pts.length);
+    const m4 = new THREE.Matrix4(); pts.forEach(([x, z], i) => { m4.makeTranslation(x, 4.93, z); inst.setMatrixAt(i, m4); }); root.add(inst);
+    // old devor (vitrina) + shisha
+    for (const [x0, x1] of [[-22.4, -16.4], [-11.6, 22.4]]) {
+      const w = x1 - x0, mid = (x0 + x1) / 2;
+      batch.box(ID, w, 1.0, 0.4, mid, 0.5, D / 2 + 0.2, '#d9d2c3'); batch.box(ID, w, 0.8, 0.4, mid, 4.6, D / 2 + 0.2, brand);
+      const gl = new THREE.Mesh(new THREE.PlaneGeometry(w, 3.2), glassMat); gl.position.set(mid, 2.6, D / 2 + 0.2); root.add(gl);
+    }
+    batch.box(ID, 4.8, 0.8, 0.4, -14, 4.6, D / 2 + 0.2, brand);
+    for (const x of [-22, -16.4, -11.6, -4, 4, 12, 18.5, 22]) batch.box(ID, 0.5, 5, 0.5, x, 2.5, D / 2 + 0.2, '#e8e4da');
+    // tashqi binolar (chuqurlik uchun)
+    const cols = ['#c9d6e2', '#e3d5c4', '#d4dccb', '#dcc9d6', '#cfd8dc'];
+    for (let i = -9; i <= 9; i++) { const h = 9 + ((i * 37) % 11 + 11) % 11 * 1.4; top.box(ID, 17, h, 10, i * 21, h / 2, 52, cols[(i + 9) % cols.length]); }
+    const tm = top.mesh(); tm.castShadow = false; tm.receiveShadow = false; root.add(tm);
+  }
+
   const solid = batch.mesh(); root.add(solid);
 
   /* ---------------- yoritgichlar ---------------- */
-  root.add(new THREE.HemisphereLight('#ffffff', '#aebdcb', 1.25));
-  const sun = new THREE.DirectionalLight('#ffffff', 1.9);
+  root.add(new THREE.HemisphereLight('#ffffff', '#b9c4cf', 0.9));
+  const sun = new THREE.DirectionalLight('#fff6e8', 1.25);
   sun.position.set(-16, 30, 22); sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048); const sc = sun.shadow.camera; sc.left = -30; sc.right = 30; sc.top = 26; sc.bottom = -26; sc.near = 5; sc.far = 90; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04;
   root.add(sun, sun.target);
